@@ -39,7 +39,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={libreFranklin.variable}>
       <body
-        className={`${libreFranklin.className} bg-[#FFFFFF] text-[#0A0A0A] antialiased selection:bg-[#26619C] selection:text-white`}
+        className={`${libreFranklin.variable} ${libreFranklin.className} bg-[#FFFFFF] text-[#0A0A0A] antialiased selection:bg-[#26619C] selection:text-white`}
       >
         <SiteHeader />
         {children}
