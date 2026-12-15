@@ -1,4 +1,3 @@
-// src/data/articles.ts
 export interface SourceCitation {
   outlet: string;
   title: string;
@@ -71,166 +70,6 @@ export const REGIONAL_DESKS = [
 
 export const ARTICLES: NewsArticle[] = [
   {
-    "id": "wire-1797303925518",
-    "slug": "uzbekistan-g20-partnership-platform-emerging-middle-powers",
-    "headline": "Uzbekistan Champions G20 Partnership with Emerging Middle Powers",
-    "subheadline": "Uzbekistan proposes a new platform for collaboration with G20 and emerging economies during Miami summit.",
-    "dateline": "MIAMI / TASHKENT",
-    "regionSlug": "uzbekistan",
-    "regionLabel": "Uzbekistan",
-    "topicSlug": "diplomacy-security",
-    "topicLabel": "Diplomacy and Security",
-    "publishedAt": "DEC 14, 2026 • 14:09 EST",
-    "readTime": "3 MIN READ",
-    "imageUrl": "/g20.jpg",
-    "imageCaption": "MIAMI / TASHKENT — Coverage compiled by The Silk Road Wire Bureau.",
-    "imageCredit": "Gazeta.uz (English)",
-    "isBreaking": true,
-    "isLeadHero": true,
-    "keyFacts": [
-      "Uzbekistan's president proposed a G20 partnership platform at the summit.",
-      "The initiative aims to enhance collaboration with emerging middle powers.",
-      "Uzbekistan is ready to engage in joint investment projects with G20 members."
-    ],
-    "globalSignal": "This proposal signals a shift towards greater inclusivity in global governance, emphasizing the role of emerging economies in shaping international policies.",
-    "regionalImpact": "For Central Asia, this initiative could attract foreign investment and foster stronger economic ties with major global players. It positions Uzbekistan as a key facilitator in regional diplomacy and economic collaboration.",
-    "body": [
-      "At the G20 summit in Miami, the president of Uzbekistan proposed the establishment of a partnership platform aimed at enhancing collaboration between the G20 and emerging middle powers.",
-      "This initiative reflects Uzbekistan's readiness to implement joint investment projects with G20 member countries, potentially opening new avenues for economic cooperation and development.",
-      "In the broader context of Central Asia, this move aligns with Uzbekistan's multi-vector foreign policy, which seeks to balance relations with various global powers while promoting regional stability and growth.",
-      "The Bottom Line for Eurasia: Uzbekistan's proposal not only enhances its diplomatic stature but also signals a proactive approach to integrating Central Asia into the global economic framework."
-    ],
-    "sources": [
-      {
-        "outlet": "Gazeta.uz (English)",
-        "title": "Uzbekistan proposes creating G20 partnership platform with emerging middle powers",
-        "url": "https://www.gazeta.uz/en/2026/12/15/g20-speech/",
-        "regionBias": "Independent Domestic"
-      }
-    ]
-  },
-
-  {
-    "id": "wire-1797303673915",
-    "slug": "uzbek-actor-mahmud-ismoilov-dies-after-half-century-career",
-    "headline": "Uzbek Actor Mahmud Ismoilov Passes Away After Five Decades in Film",
-    "subheadline": "Mahmud Ismoilov, a prominent figure in Uzbek cinema, dies after a prolific career spanning over 40 films and 100 stage productions.",
-    "dateline": "TASHKENT / N/A",
-    "regionSlug": "uzbekistan",
-    "regionLabel": "Uzbekistan",
-    "topicSlug": "global-signal",
-    "topicLabel": "Global Signal",
-    "publishedAt": "DEC 14, 2026 • 15:07 EST",
-    "readTime": "3 MIN READ",
-    "imageUrl": "/g20.jpg",
-    "imageCaption": "TASHKENT / N/A — Coverage compiled by The Silk Road Wire Bureau.",
-    "imageCredit": "The Times of Central Asia",
-    "isBreaking": true,
-    "isLeadHero": true,
-    "keyFacts": [
-      "Mahmud Ismoilov starred in over 40 films and 100 stage productions.",
-      "He had a career spanning more than 50 years in the entertainment industry.",
-      "Ismoilov was a key figure in promoting Uzbek culture through cinema."
-    ],
-    "globalSignal": "Ismoilov's death highlights the cultural shifts in Central Asia as younger generations seek new narratives, impacting regional soft power dynamics.",
-    "regionalImpact": "His passing may accelerate the transition in Uzbek cinema towards modern themes, influencing cultural exports. This shift could enhance Uzbekistan's cultural diplomacy in the region.",
-    "body": [
-      "Mahmud Ismoilov, a celebrated Uzbek actor, died on December 14, 2026, after a remarkable career that spanned over five decades, leaving a significant mark on the film and theater landscape of Uzbekistan.",
-      "His extensive body of work included leading roles in more than 40 films and over 100 stage productions, showcasing his versatility and dedication to the arts, which contributed to the growth of the Uzbek entertainment industry.",
-      "Ismoilov's influence extended beyond acting; he played a crucial role in shaping the narrative of Uzbek culture in cinema, navigating the complexities of regional identity amid changing geopolitical landscapes.",
-      "The Bottom Line for Eurasia: Ismoilov's legacy underscores the importance of cultural figures in shaping national identity, while his death may prompt a reevaluation of cinematic themes in Uzbekistan, presenting both risks and opportunities for future cultural initiatives."
-    ],
-    "sources": [
-      {
-        "outlet": "The Times of Central Asia",
-        "title": "Uzbek Actor Mahmud Ismoilov Dies After Half-Century Career",
-        "url": "https://timesca.com/uzbek-actor-mahmud-ismoilov-dies-after-half-century-career/",
-        "regionBias": "Regional"
-      }
-    ]
-  },
-
-  {
-    "id": "wire-1797303624643",
-    "slug": "mirziyoyev-g20-partnership-emerging-middle-powers",
-    "headline": "Mirziyoyev Champions G20 Partnership With Emerging Middle Powers",
-    "subheadline": "Uzbekistan's President calls for economic collaboration with emerging nations at G20.",
-    "dateline": "TASHKENT / N/A",
-    "regionSlug": "uzbekistan",
-    "regionLabel": "Uzbekistan",
-    "topicSlug": "diplomacy-security",
-    "topicLabel": "Diplomacy and Security",
-    "publishedAt": "DEC 14, 2026 • 20:42 EST",
-    "readTime": "3 MIN READ",
-    "imageUrl": "/g20.jpg",
-    "imageCaption": "TASHKENT / N/A — Coverage compiled by The Silk Road Wire Bureau.",
-    "imageCredit": "The Times of Central Asia",
-    "isBreaking": true,
-    "isLeadHero": true,
-    "keyFacts": [
-      "President Mirziyoyev proposed the partnership during a G20 meeting on December 15, 2026.",
-      "The initiative aims to enhance economic ties with at least 10 emerging middle powers.",
-      "Uzbekistan's GDP growth reached 5.5% in 2026, highlighting its economic potential."
-    ],
-    "globalSignal": "This proposal signals a shift towards greater inclusivity in global governance, appealing to emerging economies. Washington and Brussels may need to recalibrate their strategies to engage with these rising powers.",
-    "regionalImpact": "Mirziyoyev's initiative could bolster Uzbekistan's influence in Central Asia, fostering deeper economic ties with regional partners. This move may also attract foreign investment and enhance trade routes through Uzbekistan.",
-    "body": [
-      "Uzbekistan's President Shavkat Mirziyoyev proposed a G20 partnership with emerging middle powers during a meeting on December 15, 2026, aiming to strengthen economic collaboration.",
-      "The proposal seeks to establish joint economic initiatives with at least 10 emerging nations, enhancing Uzbekistan's role in global economic discussions.",
-      "This initiative reflects a broader trend of Central Asian nations seeking to balance relations with major powers while fostering regional cooperation.",
-      "The Bottom Line for Eurasia: Mirziyoyev's proposal could reshape economic alliances, but execution risks remain high as geopolitical tensions persist among major powers."
-    ],
-    "sources": [
-      {
-        "outlet": "The Times of Central Asia",
-        "title": "Mirziyoyev Proposes G20 Partnership With Emerging Middle Powers",
-        "url": "https://timesca.com/mirziyoyev-proposes-g20-partnership-with-emerging-middle-powers/",
-        "regionBias": "Regional"
-      }
-    ]
-  },
-
-  {
-    "id": "wire-1797303369831",
-    "slug": "tokayev-g20-american-manufacturing-kazakhstan",
-    "headline": "Tokayev Advocates for Increased American Manufacturing in Kazakhstan at G20",
-    "subheadline": "Kazakhstan's President urges G20 leaders to boost U.S. investment in local manufacturing sectors.",
-    "dateline": "MIAMI / N/A",
-    "regionSlug": "kazakhstan",
-    "regionLabel": "Kazakhstan",
-    "topicSlug": "diplomacy-security",
-    "topicLabel": "Diplomacy and Security",
-    "publishedAt": "DEC 14, 2026 • 20:43 EST",
-    "readTime": "3 MIN READ",
-    "imageUrl": "/g20.jpg",
-    "imageCaption": "MIAMI / N/A — Coverage compiled by The Silk Road Wire Bureau.",
-    "imageCredit": "The Times of Central Asia",
-    "isBreaking": true,
-    "isLeadHero": true,
-    "keyFacts": [
-      "Tokayev highlighted Kazakhstan's strategic location as a gateway for U.S. goods to Central Asia.",
-      "Kazakhstan aims to attract $30 billion in foreign direct investment by 2027.",
-      "The G20 summit hosts leaders from 19 countries and the EU, representing 85% of global GDP."
-    ],
-    "globalSignal": "Washington should view Tokayev's appeal as a strategic opportunity to counter Chinese influence in Central Asia. Increased American manufacturing could reshape regional supply chains.",
-    "regionalImpact": "Kazakhstan's push for U.S. manufacturing could enhance its economic resilience and reduce dependency on Russian and Chinese imports. This shift may also stimulate regional competition for investment among Central Asian states.",
-    "body": [
-      "At the G20 summit in Miami, President Kassym-Jomart Tokayev called for enhanced American manufacturing investments in Kazakhstan, emphasizing the nation's potential as a regional hub.",
-      "Tokayev outlined specific sectors ripe for U.S. collaboration, including technology and renewable energy, aiming to leverage Kazakhstan's strategic location to facilitate trade across Central Asia.",
-      "This initiative aligns with Kazakhstan's broader strategy to diversify its economy and attract foreign investment, positioning itself as a key player in the multi-vector foreign policy landscape of Central Asia.",
-      "The Bottom Line for Eurasia: Tokayev's appeal to the U.S. carries execution risks, particularly in navigating geopolitical tensions. Success hinges on tangible commitments from American firms and the ability to maintain a balanced approach with neighboring powers."
-    ],
-    "sources": [
-      {
-        "outlet": "The Times of Central Asia",
-        "title": "At the G20, Tokayev Makes the Case for More American Manufacturing in Kazakhstan",
-        "url": "https://timesca.com/at-the-g20-tokayev-makes-the-case-for-more-american-manufacturing-in-kazakhstan/",
-        "regionBias": "Regional"
-      }
-    ]
-  },
-
-  {
     id: "g20-miami-central-asia-caucasus-2026",
     slug: "miami-g20-summit-central-asia-south-caucasus-tripp-middle-corridor",
     headline:
@@ -242,19 +81,19 @@ export const ARTICLES: NewsArticle[] = [
     regionLabel: "Eurasia & Middle Corridor",
     topicSlug: "middle-corridor",
     topicLabel: "Middle Corridor & Geopolitics",
-    publishedAt: "DEC 14, 2026 • 15:45 EST",
+    publishedAt: "DEC 14, 2026 • 21:30 EST",
     readTime: "4 MIN READ",
     imageUrl: "/g20.jpg",
     imageCaption:
       "Leaders convene during the 2026 G20 Summit in Miami as Washington elevates Eurasian transit and critical-mineral diplomacy.",
     imageCredit: "Official Summit Pool",
-    isBreaking: false,
-    isLeadHero: false,
+    isBreaking: true,
+    isLeadHero: true,
     keyFacts: [
       "President Donald Trump invited Kazakhstan, Uzbekistan, Azerbaijan, and Armenia as special guests to the Dec. 14–15 G20 Leaders' Summit at Trump National Doral in Miami.",
       "A four-nation signing ceremony is scheduled for Tuesday, Dec. 15 at 9:00 a.m. ET to advance the Trump Route for International Peace and Prosperity (TRIPP) alongside the Middle Corridor.",
       "Kazakhstan became the 79th signatory to the U.S.-led Artemis Accords on Dec. 13 while President Kassym-Jomart Tokayev met Secretary of State Marco Rubio and OpenAI CEO Sam Altman.",
-      "Uzbekistan is tracking $9 billion in bilateral U.S. industrial, aviation, and tungsten-processing contracts under its three-year commercial program.",
+      "Uzbekistan is tracking $9 billion in fulfilled bilateral U.S. industrial, aviation, and tungsten-processing contracts under its three-year commercial program.",
     ],
     globalSignal:
       "Washington is bypassing legacy multilateral orthodoxy to lock in bilateral critical-mineral supply chains, AI compute partnerships, and non-Russian East–West transit corridors directly with Eurasian capitals.",
@@ -292,11 +131,152 @@ export const ARTICLES: NewsArticle[] = [
         url: "https://www.nasa.gov/news-release/kazakhstan-joins-artemis-accords-as-nasa-reaches-record-signing-year/",
         regionBias: "Official U.S.",
       },
+    ],
+  },
+  {
+    id: "uzbekistan-middle-powers-nakhchivan-rail-2026",
+    slug: "uzbekistan-proposes-g20-middle-powers-platform-nakhchivan-rail-deal",
+    headline:
+      "Mirziyoyev Proposes G20 Middle-Powers Platform as Tashkent Eyes Nakhchivan Rail Link",
+    subheadline:
+      "Uzbekistan pitches joint development-bank financing at the Miami G20 after signing a railway modernization memorandum with Azerbaijan.",
+    dateline: "MIAMI / TASHKENT / BAKU",
+    regionSlug: "uzbekistan",
+    regionLabel: "Uzbekistan",
+    topicSlug: "middle-corridor",
+    topicLabel: "Middle Corridor & Geopolitics",
+    publishedAt: "DEC 14, 2026 • 20:10 EST",
+    readTime: "3 MIN READ",
+    imageUrl:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Shavkat_Mirziyoyev_%282023-10-13%29.jpg/1200px-Shavkat_Mirziyoyev_%282023-10-13%29.jpg",
+    imageCaption:
+      "Uzbek President Shavkat Mirziyoyev called for structured G20 co-financing across Central Asia and the South Caucasus.",
+    imageCredit: "Kremlin.ru (CC BY 4.0) / Wikimedia Commons",
+    isBreaking: false,
+    isLeadHero: false,
+    keyFacts: [
+      "Addressing the opening G20 plenary in Miami on Dec. 14, President Shavkat Mirziyoyev proposed a formal G20 partnership with emerging middle powers starting in Central Asia and the South Caucasus.",
+      "Between 2021 and 2025, the Middle Corridor's share of Uzbekistan's freight traffic with the European Union more than doubled from 12% to 28%.",
+      "On Dec. 13, Uzbekistan and Azerbaijan signed a memorandum in Miami to explore Uzbek investment in constructing and modernizing railway infrastructure in Nakhchivan.",
+    ],
+    globalSignal:
+      "Middle-power states across Eurasia are demanding institutional co-investment mechanisms from G20 development banks rather than relying solely on bilateral sovereign loans.",
+    regionalImpact:
+      "Tashkent's direct interest in Nakhchivan rail upgrades confirms that Uzbekistan views the TRIPP–Nakhchivan corridor not as a diplomatic abstraction, but as an export artery for Uzbek industrial and mineral cargo heading to Europe.",
+    body: [
+      "Uzbek President Shavkat Mirziyoyev used Uzbekistan's first-ever G20 Leaders' Summit appearance in Miami on Monday to propose a standing G20 partnership with emerging middle powers, anchored initially by joint infrastructure and industrial projects across Central Asia and the South Caucasus.",
+      "Speaking during the opening plenary session, Mirziyoyev urged G20 governments, private corporations, and multilateral development banks to pool capital behind cross-border connectivity, endorsing the American G20 presidency's focus on deregulation and physical trade infrastructure.",
+      "The proposal follows concrete rail diplomacy on the summit sidelines. On December 13, Uzbekistan and Azerbaijan signed a bilateral memorandum exploring the participation of Uzbek companies and investors in building and modernizing railway lines in Azerbaijan's Nakhchivan exclave—the western anchor of the proposed TRIPP transit route through southern Armenia.",
+      "The Bottom Line for Eurasia: With the Middle Corridor already carrying 28% of Uzbekistan's freight trade with the European Union—up from 12% in 2021—Tashkent is moving upstream to co-finance chokepoints outside its own borders. Securing development-bank backing for Nakhchivan rail and Caspian ferry expansion will determine whether that share can scale past 40% before 2030.",
+    ],
+    sources: [
       {
-        outlet: "Azernews",
-        title: "Baku turns G20 spotlight into $10bn-plus strategic business opportunities",
-        url: "https://www.azernews.az/analysis/269120.html",
-        regionBias: "South Caucasus",
+        outlet: "The Times of Central Asia",
+        title: "Mirziyoyev Proposes G20 Partnership With Emerging Middle Powers",
+        url: "https://timesca.com/mirziyoyev-proposes-g20-partnership-with-emerging-middle-powers/",
+        regionBias: "Regional",
+      },
+      {
+        outlet: "The Times of Central Asia",
+        title: "Mirziyoyev Pursues Closer U.S. Ties Ahead of Uzbekistan's G20 Debut",
+        url: "https://timesca.com/mirziyoyev-pursues-closer-u-s-ties-ahead-of-uzbekistans-g20-debut/",
+        regionBias: "Regional",
+      },
+    ],
+  },
+  {
+    id: "kazakhstan-tokayev-us-manufacturing-ai-2026",
+    slug: "tokayev-pitches-us-manufacturing-ai-data-centers-kazakhstan-g20",
+    headline:
+      "Tokayev Pitches U.S. Manufacturing Hubs and Sovereign AI Data Centers in Miami",
+    subheadline:
+      "Kazakhstan's president courts American industrial capital and OpenAI infrastructure partnerships on the sidelines of the G20 Leaders' Summit.",
+    dateline: "MIAMI / ASTANA",
+    regionSlug: "kazakhstan",
+    regionLabel: "Kazakhstan",
+    topicSlug: "global-signal",
+    topicLabel: "Global Signal",
+    publishedAt: "DEC 14, 2026 • 18:20 EST",
+    readTime: "3 MIN READ",
+    imageUrl:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Astana%2C_capital_of_Kazakhstan_01.jpg/1200px-Astana%2C_capital_of_Kazakhstan_01.jpg",
+    imageCaption:
+      "Astana is positioning domestic power capacity and tax incentives to attract U.S. data center and manufacturing operators.",
+    imageCredit: "Ken and Nyetta (CC BY 2.0) / Wikimedia Commons",
+    isBreaking: false,
+    isLeadHero: false,
+    keyFacts: [
+      "President Kassym-Jomart Tokayev urged U.S. industrial firms at the Miami G20 to localize manufacturing in Kazakhstan to serve wider Eurasian markets.",
+      "In bilateral talks with OpenAI CEO Sam Altman, Tokayev invited the company to become a strategic technology partner in developing sovereign data centers in Kazakhstan.",
+      "Kazakhstan also backed a $50 million Silicon Valley venture fund aimed at scaling regional Central Asian technology startups.",
+    ],
+    globalSignal:
+      "Hyperscale AI compute and localized mid-stream mineral processing are emerging as the primary commercial pillars of U.S. economic statecraft in Central Asia.",
+    regionalImpact:
+      "If Astana converts its OpenAI discussions and U.S. manufacturing pitches into binding power-purchase and industrial agreements, Kazakhstan will widen its lead as Central Asia's primary destination for Western tech and industrial capital.",
+    body: [
+      "Kazakh President Kassym-Jomart Tokayev used Monday's G20 plenary and bilateral business sessions in Miami to pitch Kazakhstan as an industrial manufacturing and artificial intelligence compute hub for American corporations expanding across Eurasia.",
+      "Addressing G20 leaders, Tokayev argued that localization of U.S. manufacturing inside Kazakhstan offers American exporters tariff-advantaged access to Central Asian and broader Eurasian supply chains while supporting Astana's push to move beyond raw commodity extraction.",
+      "On the technology front, Tokayev met with OpenAI co-founder and CEO Sam Altman to propose a strategic partnership for building large-scale data centers in Kazakhstan, pairing domestic energy generation with sovereign digital infrastructure initiatives led by Deputy Prime Minister Zhaslan Madiyev.",
+      "The Bottom Line for Eurasia: Astana's pitch rests on abundant baseload power and regulatory speed, but executing hyperscale AI data centers and advanced manufacturing will test Kazakhstan's grid modernization timeline and ability to navigate U.S. export-control compliance on high-end semiconductors.",
+    ],
+    sources: [
+      {
+        outlet: "The Times of Central Asia",
+        title: "At the G20, Tokayev Makes the Case for More American Manufacturing in Kazakhstan",
+        url: "https://timesca.com/at-the-g20-tokayev-makes-the-case-for-more-american-manufacturing-in-kazakhstan/",
+        regionBias: "Regional",
+      },
+      {
+        outlet: "The Times of Central Asia",
+        title: "Tokayev Meets Rubio and OpenAI's Sam Altman Ahead of Miami G20",
+        url: "https://timesca.com/tokayev-meets-rubio-and-openais-sam-altman-ahead-of-miami-g20/",
+        regionBias: "Regional",
+      },
+    ],
+  },
+  {
+    id: "turkmenistan-agricultural-water-scarcity-2026",
+    slug: "turkmenistan-expands-agricultural-research-amid-amudarya-water-scarcity",
+    headline:
+      "Turkmenistan Expands Drought-Resilient Crop Research as Water Scarcity Pressures Yields",
+    subheadline:
+      "Ashgabat accelerates agronomic R&D and irrigation efficiency programs to offset shrinking Amu Darya inflows and soil salinity.",
+    dateline: "ASHGABAT",
+    regionSlug: "turkmenistan",
+    regionLabel: "Turkmenistan",
+    topicSlug: "energy-minerals",
+    topicLabel: "Energy, Water & Resources",
+    publishedAt: "DEC 14, 2026 • 14:05 EST",
+    readTime: "3 MIN READ",
+    imageUrl:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Ashgabat_skyline.jpg/1200px-Ashgabat_skyline.jpg",
+    imageCaption:
+      "Ashgabat is prioritizing water-saving agronomy as Amu Darya river variability strains Central Asian irrigation basins.",
+    imageCredit: "Wikimedia Commons (CC BY-SA 4.0)",
+    isBreaking: false,
+    isLeadHero: false,
+    keyFacts: [
+      "Turkmen authorities expanded state agricultural research mandates on Dec. 14 targeting salt-tolerant wheat and cotton varieties to curb crop losses.",
+      "Upstream canal diversions and prolonged dry spells along the Amu Darya basin have tightened irrigation margins across Turkmenistan's agricultural provinces.",
+      "Ashgabat is pairing domestic seed research with drip-irrigation pilots to reduce reliance on unlined Soviet-era distribution canals.",
+    ],
+    globalSignal:
+      "Transboundary water stress across the Amu Darya basin is shifting from a seasonal environmental concern into a core macroeconomic and food-security risk across southern Central Asia.",
+    regionalImpact:
+      "As upstream water withdrawals grow—including Afghanistan's Qosh Tepa canal—Turkmenistan's ability to modernize irrigation efficiency will directly affect domestic food import bills and regional water-sharing negotiations with Uzbekistan.",
+    body: [
+      "Turkmenistan is expanding state-backed agricultural research programs to develop drought- and salinity-resistant crop varieties as persistent water scarcity and aging irrigation networks weigh on domestic farm output.",
+      "According to regional reporting on Monday, state agronomic institutes in Ashgabat have been tasked with accelerating seed breeding for low-water wheat and cotton strains alongside soil-reclamation trials across irrigated provinces fed by the Karakum Canal.",
+      "The push comes as lower river flows along the Amu Darya—compounded by evaporation losses in unlined canals and rising upstream demand—have squeezed water allocations for downstream agriculture.",
+      "The Bottom Line for Eurasia: Seed genetics alone cannot offset structural water losses without capital-intensive canal lining and metering. How Ashgabat and Tashkent coordinate Amu Darya allocation rules over the next two planting cycles will be a decisive test of regional resource diplomacy.",
+    ],
+    sources: [
+      {
+        outlet: "The Times of Central Asia",
+        title: "Turkmenistan Expands Agricultural Research Amid Water Scarcity and Crop Losses",
+        url: "https://timesca.com/turkmenistan-expands-agricultural-research-amid-water-scarcity-and-crop-losses/",
+        regionBias: "Regional",
       },
     ],
   },

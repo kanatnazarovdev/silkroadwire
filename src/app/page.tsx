@@ -7,7 +7,7 @@ import { ARTICLES, REGIONAL_DESKS } from "@/data/articles";
 export default function HomePage() {
   const breaking = ARTICLES.filter((a) => a.isBreaking);
   const hero = ARTICLES.find((a) => a.isLeadHero) || ARTICLES[0];
-  const secondaryArticles = ARTICLES.filter((a) => a.id !== hero.id);
+  const secondaryArticles = hero ? ARTICLES.filter((a) => a.id !== hero.id) : [];
 
   return (
     <main className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A]">
@@ -34,7 +34,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* 2. Clean 2-Column Newsroom Grid (Left: Latest News | Main: Lead & Secondary Feed) */}
+      {/* 2. Clean 2-Column Newsroom Grid */}
       <section className="border-b border-neutral-300">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* LEFT SIDEBAR (4 cols): Chronological Latest News */}
@@ -55,32 +55,36 @@ export default function HomePage() {
                 </span>
               </div>
 
-              <div className="divide-y divide-neutral-200">
-                {ARTICLES.map((item, idx) => (
-                  <article key={item.id} className="py-4 first:pt-0">
-                    <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider mb-1.5">
-                      {idx === 0 && (
-                        <span className="bg-[#DC2626]/10 text-[#DC2626] px-1.5 py-0.5 text-[9px] font-extrabold">
-                          NEW
-                        </span>
-                      )}
-                      <span className="text-[#DC2626]">{item.dateline}</span>
-                    </div>
+              {ARTICLES.length > 0 ? (
+                <div className="divide-y divide-neutral-200">
+                  {ARTICLES.map((item, idx) => (
+                    <article key={item.id} className="py-4 first:pt-0">
+                      <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                        {idx === 0 && (
+                          <span className="bg-[#DC2626]/10 text-[#DC2626] px-1.5 py-0.5 text-[9px] font-extrabold">
+                            NEW
+                          </span>
+                        )}
+                        <span className="text-[#DC2626]">{item.dateline}</span>
+                      </div>
+                      <Link href={`/news/${item.slug}`} className="group">
+                        <h3 className="text-base font-bold leading-snug text-[#0A0A0A] group-hover:text-[#DC2626] transition-colors">
+                          {item.headline}
+                        </h3>
+                      </Link>
+                      <div className="mt-2 font-mono text-[10px] text-neutral-500">
+                        {item.publishedAt}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-neutral-500 leading-relaxed">
+                  Awaiting live wire dispatches from Astana, Tashkent, Bishkek, Dushanbe, and Ashgabat.
+                </p>
+              )}
 
-                    <Link href={`/news/${item.slug}`} className="group">
-                      <h3 className="text-base font-bold leading-snug text-[#0A0A0A] group-hover:text-[#DC2626] transition-colors">
-                        {item.headline}
-                      </h3>
-                    </Link>
-
-                    <div className="mt-2 font-mono text-[10px] text-neutral-500">
-                      {item.publishedAt}
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              {/* Compact Morning Wire Box inside Left Rail */}
+              {/* Compact Morning Wire Box */}
               <div className="mt-8 bg-[#000000] text-white p-5 border-t-4 border-[#26619C]">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#4A89C8] mb-1">
                   06:00 EST / 16:00 ASTANA
@@ -101,76 +105,92 @@ export default function HomePage() {
             </div>
           </aside>
 
-          {/* MAIN EDITORIAL FEED (8 cols): Lead Story + Secondary Grid */}
+          {/* MAIN EDITORIAL FEED (8 cols) */}
           <div className="lg:col-span-8 order-1 lg:order-2">
-            <article>
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#26619C] mb-3">
-                <Link href={`/topic/${hero.topicSlug}`} className="hover:underline">
-                  {hero.topicLabel}
+            {hero ? (
+              <article>
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#26619C] mb-3">
+                  <Link href={`/topic/${hero.topicSlug}`} className="hover:underline">
+                    {hero.topicLabel}
+                  </Link>
+                  <span className="text-neutral-300">•</span>
+                  <span className="text-neutral-500">{hero.publishedAt}</span>
+                  <span className="text-neutral-300">•</span>
+                  <span className="text-neutral-500">{hero.readTime}</span>
+                </div>
+
+                <Link href={`/news/${hero.slug}`} className="group">
+                  <h1 className="text-3xl sm:text-[40px] font-extrabold tracking-tight leading-[1.1] text-[#0A0A0A] group-hover:text-[#26619C] transition-colors mb-4">
+                    {hero.headline}
+                  </h1>
                 </Link>
-                <span className="text-neutral-300">•</span>
-                <span className="text-neutral-500">{hero.publishedAt}</span>
-                <span className="text-neutral-300">•</span>
-                <span className="text-neutral-500">{hero.readTime}</span>
-              </div>
 
-              <Link href={`/news/${hero.slug}`} className="group">
-                <h1 className="text-3xl sm:text-[40px] font-extrabold tracking-tight leading-[1.1] text-[#0A0A0A] group-hover:text-[#26619C] transition-colors mb-4">
-                  {hero.headline}
-                </h1>
-              </Link>
-
-              {hero.subheadline && (
-                <p className="text-base sm:text-lg text-neutral-600 leading-relaxed mb-6 max-w-3xl">
-                  {hero.subheadline}
-                </p>
-              )}
-
-              {/* Lead Image */}
-              <figure className="mb-6 border border-neutral-200 bg-neutral-100">
-                <Link href={`/news/${hero.slug}`}>
-                  <img
-                    src={hero.imageUrl}
-                    alt={hero.headline}
-                    className="w-full h-64 sm:h-[380px] object-cover"
-                  />
-                </Link>
-                {hero.imageCaption && (
-                  <figcaption className="px-4 py-2.5 bg-[#F9F7F1] border-t border-neutral-200 font-mono text-[11px] text-neutral-600">
-                    {hero.imageCaption}
-                  </figcaption>
+                {hero.subheadline && (
+                  <p className="text-base sm:text-lg text-neutral-600 leading-relaxed mb-6 max-w-3xl">
+                    {hero.subheadline}
+                  </p>
                 )}
-              </figure>
 
-              {/* At a Glance Summary Box */}
-              <div className="bg-[#F9F7F1] border-s-4 border-[#26619C] p-5 sm:p-6 mb-6">
-                <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-2.5">
-                  {hero.dateline} — AT A GLANCE
+                {hero.imageUrl && (
+                  <figure className="mb-6 border border-neutral-200 bg-neutral-100">
+                    <Link href={`/news/${hero.slug}`}>
+                      <img
+                        src={hero.imageUrl}
+                        alt={hero.headline}
+                        className="w-full h-64 sm:h-[380px] object-cover"
+                      />
+                    </Link>
+                    {hero.imageCaption && (
+                      <figcaption className="px-4 py-2.5 bg-[#F9F7F1] border-t border-neutral-200 font-mono text-[11px] text-neutral-600">
+                        {hero.imageCaption}{" "}
+                        {hero.imageCredit && (
+                          <span className="text-neutral-400">• Photo: {hero.imageCredit}</span>
+                        )}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
+
+                <div className="bg-[#F9F7F1] border-s-4 border-[#26619C] p-5 sm:p-6 mb-6">
+                  <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-2.5">
+                    {hero.dateline} — AT A GLANCE
+                  </p>
+                  <ul className="space-y-2 text-sm sm:text-[15px] text-neutral-900 list-disc ps-4 leading-relaxed">
+                    {hero.keyFacts.slice(0, 3).map((fact, idx) => (
+                      <li key={idx}>{fact}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <Link
+                    href={`/news/${hero.slug}`}
+                    className="inline-flex items-center gap-2 bg-[#0A0A0A] hover:bg-[#26619C] text-white font-mono text-xs font-extrabold uppercase tracking-[0.16em] px-5 py-3 transition-colors"
+                  >
+                    <span>Read Full Article</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+
+                  <span className="font-mono text-xs text-neutral-500">
+                    {hero.sources.length} Verified Sources
+                  </span>
+                </div>
+              </article>
+            ) : (
+              <div className="bg-[#F9F7F1] border-s-4 border-[#26619C] p-8">
+                <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#26619C] mb-2">
+                  LIVE WIRE STANDBY
                 </p>
-                <ul className="space-y-2 text-sm sm:text-[15px] text-neutral-900 list-disc ps-4 leading-relaxed">
-                  {hero.keyFacts.slice(0, 3).map((fact, idx) => (
-                    <li key={idx}>{fact}</li>
-                  ))}
-                </ul>
+                <h1 className="text-2xl font-extrabold text-[#0A0A0A] mb-2">
+                  Bureau Feed Ready
+                </h1>
+                <p className="text-sm text-neutral-600">
+                  Approve a draft in your Telegram editorial bot to publish the next report automatically.
+                </p>
               </div>
+            )}
 
-              {/* Action Row */}
-              <div className="flex items-center justify-between pt-2">
-                <Link
-                  href={`/news/${hero.slug}`}
-                  className="inline-flex items-center gap-2 bg-[#0A0A0A] hover:bg-[#26619C] text-white font-mono text-xs font-extrabold uppercase tracking-[0.16em] px-5 py-3 transition-colors"
-                >
-                  <span>Read Full Article</span>
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-
-                <span className="font-mono text-xs text-neutral-500">
-                  {hero.sources.length} Verified Sources
-                </span>
-              </div>
-            </article>
-
-            {/* Secondary Stories Grid (Populates automatically as you add more articles) */}
+            {/* Secondary Stories Grid */}
             {secondaryArticles.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-10 mt-10 border-t border-neutral-300">
                 {secondaryArticles.map((item) => (

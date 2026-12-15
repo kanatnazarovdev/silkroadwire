@@ -6,8 +6,10 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
-  },
+    "lint": "eslint",
+    "crawl": "node --env-file=.env.local scripts/crawl-news.mjs",
+    "bot": "node --env-file=.env.local scripts/crawl-news.mjs listen"  },
+    
   "dependencies": {
     "@ai-sdk/openai": "^4.0.26",
     "@ai-sdk/react": "^4.0.48",
@@ -26,6 +28,7 @@
     "postcss": "^8.5.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "rss-parser": "^3.13.0",
     "sanity": "^4.22.0",
     "styled-components": "^6.3.12",
     "swiper": "^12.1.3",
