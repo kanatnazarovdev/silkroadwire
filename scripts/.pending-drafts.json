@@ -1,1 +1,45 @@
-{}
+{
+  "wire-1797341578149": {
+    "article": {
+      "id": "wire-1797341578149",
+      "slug": "kazakhstans-diplomatic-balancing-act-steppe-inheritance",
+      "headline": "Kazakhstan’s Diplomatic Balancing Act Rooted in Steppe Heritage",
+      "subheadline": "A new book examines Kazakhstan's unique approach to diplomacy amid great power influences.",
+      "dateline": "ASTANA",
+      "regionSlug": "kazakhstan",
+      "regionLabel": "Kazakhstan",
+      "topicSlug": "diplomacy-security",
+      "topicLabel": "Diplomacy and Security",
+      "publishedAt": "DEC 15, 2026 • 08:13 EST",
+      "readTime": "3 MIN READ",
+      "imageUrl": "https://images.unsplash.com/photo-1684453728966-1a89831fe240?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wzNTM5MjV8MHwxfHNlYXJjaHwxfHxLYXpha2hzdGFuJTIwZGlwbG9tYWN5fGVufDF8MHx8fDE3OTczNDE1Nzh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageCaption": "Kazakhstan's diplomatic strategies reflect its historical and cultural heritage.",
+      "imageCredit": "Photo by Uladzislau Petrushkevich on Unsplash",
+      "isBreaking": true,
+      "isLeadHero": true,
+      "keyFacts": [
+        "Kazakhstan has maintained a neutral stance between Russia and China for over 30 years.",
+        "The new book by Miras Zhiyenbayev highlights the historical roots of Kazakhstan's foreign policy.",
+        "Kazakhstan's approach is characterized by mediation and openness to global partnerships."
+      ],
+      "globalSignal": "Kazakhstan's diplomatic strategies may serve as a model for other nations navigating great power dynamics.",
+      "regionalImpact": "Kazakhstan's balancing act enhances its role as a mediator in Central Asia, potentially stabilizing regional tensions. This approach could attract foreign investment and strengthen economic ties within the region.",
+      "body": [
+        "Kazakhstan's unique diplomatic balancing act, shaped by its historical context, is explored in a new book by foreign policy expert Miras Zhiyenbayev.",
+        "The book argues that Kazakhstan's foreign policy is not merely a strategic choice but a deeply ingrained habit developed over centuries on the steppe, emphasizing mediation and openness.",
+        "Positioned between Russia and China, Kazakhstan's multi-vector foreign policy allows it to navigate complex geopolitical landscapes while fostering regional cooperation.",
+        "The Bottom Line for Eurasia: Kazakhstan's diplomatic approach not only enhances its sovereignty but also positions it as a key player in fostering stability and collaboration in Central Asia."
+      ],
+      "sources": [
+        {
+          "outlet": "Astana Times",
+          "title": "New Book Casts Kazakhstan’s Diplomatic Balancing Act as Steppe Inheritance",
+          "url": "https://astanatimes.com/2026/12/new-book-casts-kazakhstans-diplomatic-balancing-act-as-steppe-inheritance/",
+          "regionBias": "Domestic"
+        }
+      ]
+    },
+    "messageId": 10,
+    "awaitingEdit": false
+  }
+}

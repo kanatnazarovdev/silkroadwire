@@ -1,5 +1,5 @@
 import React from "react";
-import { CountryCode } from "@/data/centralAsiaData";
+export type CountryCode = "KZ" | "UZ" | "KG" | "TJ" | "TM" | string;
 
 export default function CountryFlag({
   code,

@@ -1,7 +1,5 @@
-cat << 'EOF' > scripts/crawl-news.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
 import Parser from "rss-parser";
 
 const parser = new Parser({
@@ -19,7 +17,6 @@ const RSS_FEEDS = [
   { outlet: "Astana Times", url: "https://astanatimes.com/feed/", bias: "Domestic" },
 ];
 
-const ARTICLES_FILE = path.resolve("src/data/articles.ts");
 const STATE_FILE = path.resolve("scripts/.seen-urls.json");
 const DRAFTS_FILE = path.resolve("scripts/.pending-drafts.json");
 const OFFSET_FILE = path.resolve("scripts/.tg-offset.txt");
@@ -49,45 +46,52 @@ function stripHtml(str = "") {
   return str.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 }
 
-// Dynamic copyright-safe photo lookup via Wikimedia Commons API (no local files)
+async function getUsedSanityImageUrls() {
+  const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "im5m0k26";
+  const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
+  const query = encodeURIComponent(`*[_type == "dispatch" && defined(imageUrl)].imageUrl`);
+  try {
+    const res = await fetch(`https://${projectId}.api.sanity.io/v2026-03-24/data/query/${dataset}?query=${query}`);
+    const data = await res.json();
+    return new Set(data?.result || []);
+  } catch {
+    return new Set();
+  }
+}
+
 async function fetchDynamicPhoto(queries = []) {
-  const existingContent = fs.existsSync(ARTICLES_FILE) ? fs.readFileSync(ARTICLES_FILE, "utf8") : "";
-  const allowedLicenses = /(cc-by|cc by|cc0|public domain|pd)/i;
+  const usedUrls = await getUsedSanityImageUrls();
+  const unsplashKey = process.env.UNSPLASH_ACCESS_KEY;
+  if (!unsplashKey) {
+    console.warn("[WARN] Missing UNSPLASH_ACCESS_KEY in .env.local");
+    return { imageUrl: undefined, imageCredit: undefined };
+  }
 
   for (const rawQuery of queries) {
     if (!rawQuery) continue;
-    const searchUrl =
-      `https://commons.wikimedia.org/w/api.php?action=query` +
-      `&generator=search&gsrsearch=${encodeURIComponent(`filetype:bitmap ${rawQuery}`)}` +
-      `&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1200&format=json&origin=*`;
-
     try {
-      const res = await fetch(searchUrl, {
-        headers: { "User-Agent": "TheSilkRoadWire-EditorialBot/1.0 (https://silkroadwire.com)" },
-      });
+      const res = await fetch(
+        `https://api.unsplash.com/search/photos?query=${encodeURIComponent(rawQuery)}&orientation=landscape&content_filter=high&per_page=8`,
+        {
+          headers: {
+            Authorization: `Client-ID ${unsplashKey}`,
+            "Accept-Version": "v1",
+          },
+        }
+      );
       if (!res.ok) continue;
       const data = await res.json();
-      const pages = Object.values(data?.query?.pages || {});
-
-      for (const page of pages) {
-        const info = page?.imageinfo?.[0];
-        if (!info) continue;
-        const imageUrl = info.thumburl || info.url;
-        if (!imageUrl || existingContent.includes(imageUrl)) continue;
-        if (/\.(svg|tif|tiff|pdf|djvu)$/i.test(info.url || "")) continue;
-
-        const meta = info.extmetadata || {};
-        const license = stripHtml(meta.LicenseShortName?.value || "");
-        if (!allowedLicenses.test(license)) continue;
-
-        const artist = stripHtml(meta.Artist?.value || "Wikimedia Commons");
+      for (const photo of data?.results || []) {
+        const imageUrl = photo?.urls?.regular;
+        if (!imageUrl || usedUrls.has(imageUrl)) continue;
+        const author = photo.user?.name || "Contributor";
         return {
           imageUrl,
-          imageCredit: `${artist} (${license}) / Wikimedia Commons`,
+          imageCredit: `Photo by ${author} on Unsplash`,
         };
       }
     } catch (err) {
-      console.warn(`[WARN] Photo search failed for "${rawQuery}": ${err.message}`);
+      console.warn(`[WARN] Unsplash search failed for "${rawQuery}": ${err.message}`);
     }
   }
 
@@ -130,6 +134,24 @@ async function fetchLatestCandidates(seenUrls) {
   return candidates.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
 }
 
+async function fetchFullArticleText(url, fallbackSnippet) {
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; TheSilkRoadWire/1.0)" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return fallbackSnippet;
+    const html = await res.text();
+    const paragraphs = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
+      .map((m) => stripHtml(m[1]))
+      .filter((t) => t.length > 50);
+    const joined = paragraphs.join("\n\n").slice(0, 4500);
+    return joined.length > fallbackSnippet.length ? joined : fallbackSnippet;
+  } catch {
+    return fallbackSnippet;
+  }
+}
+
 async function synthesizeOrReviseArticle(rawOrExisting, editInstruction = null) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("Missing OPENAI_API_KEY");
@@ -154,7 +176,7 @@ OUTLET: ${rawOrExisting.outlet} (${rawOrExisting.bias})
 HEADLINE: ${rawOrExisting.title}
 URL: ${rawOrExisting.link}
 DATE: ${rawOrExisting.pubDate}
-TEXT: ${rawOrExisting.snippet}
+TEXT: ${await fetchFullArticleText(rawOrExisting.link, rawOrExisting.snippet)}
 
 Return strictly valid JSON with these exact keys:
 {
@@ -167,20 +189,21 @@ Return strictly valid JSON with these exact keys:
   "regionLabel": "Human readable region name",
   "topicSlug": "one of: middle-corridor | global-signal | energy-minerals | diplomacy-security",
   "topicLabel": "Human readable topic label",
-  "readTime": "3 MIN READ",
+  "readTime": "4 MIN READ",
   "imageQueries": [
-    "Specific 2-3 word English Wikimedia search query for primary leader, ministry, or landmark (e.g. Kassym-Jomart Tokayev)",
-    "Broader 2-3 word fallback query for capital or sector (e.g. Astana skyline)"
+    "2-3 word concrete Unsplash query for the specific city, landmark, or physical infrastructure (e.g. Tashkent Uzbekistan, White House Washington, cargo freight train, oil pipeline). Return [] if the story is purely abstract diplomacy/policy where stock photos look generic."
   ],
-  "imageCaption": "Factual editorial caption describing the subject or location.",
+  "imageCaption": "Honest archival caption describing the city or infrastructure shown (e.g. Tashkent, Uzbekistan — File photo). NEVER claim a stock photo depicts specific leaders signing an agreement.",
   "keyFacts": ["Fact 1", "Fact 2", "Fact 3"],
   "globalSignal": "1-2 sentences on macro geopolitical/market signal.",
   "regionalImpact": "2 sentences ('So What' conclusion) on concrete operational impact for Central Asia.",
   "body": [
-    "Paragraph 1: Hard news lead.",
-    "Paragraph 2: Commercial or diplomatic mechanics.",
-    "Paragraph 3: Regional multi-vector context.",
-    "Paragraph 4: The Bottom Line for Eurasia — sharp editorial 'so what' conclusion."
+    "Paragraph 1 (70-90 words): Hard news lead with exact names, titles, venue, date, and concrete agreement/figures.",
+    "Paragraph 2 (75-95 words): Specific commercial, legal, or infrastructure mechanics (routes, capital commitments, timelines, sectors).",
+    "Paragraph 3 (75-95 words): Key quotes or official positions from principals, stripping out diplomatic fluff.",
+    "Paragraph 4 (75-95 words): Corridor & market context — how this connects to Middle Corridor transit, energy/minerals, or regional trade flows.",
+    "Paragraph 5 (70-90 words): Counterparty & geopolitical balance (Washington, Beijing, Moscow, Brussels, Ankara, or Gulf capital).",
+    "Paragraph 6 (60-80 words): The Bottom Line for Eurasia — concrete operational takeaway for investors, logistics operators, and policymakers (do not repeat Global Signal or Regional Outlook)."
   ]
 }`;
 
@@ -191,7 +214,7 @@ Return strictly valid JSON with these exact keys:
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: "gpt-4o",
       temperature: 0.25,
       response_format: { type: "json_object" },
       messages: [
@@ -257,7 +280,7 @@ async function sendDraftForApproval(article) {
   const previewText = [
     `📝 DRAFT READY FOR APPROVAL`,
     `📍 ${article.dateline} | ${article.topicLabel}`,
-    `🖼️ Photo: ${article.imageUrl ? article.imageCredit : "Text-only card (no duplicate stock)"}`,
+    `🖼️ Photo: ${article.imageUrl ? `${article.imageCredit}\n${article.imageUrl}` : "Text-only card (no duplicate stock)"}`,
     ``,
     `📰 ${article.headline.toUpperCase()}`,
     `${article.subheadline}`,
@@ -280,7 +303,7 @@ async function sendDraftForApproval(article) {
   const sentMsg = await tgApi("sendMessage", {
     chat_id: chatId,
     text: previewText,
-    disable_web_page_preview: true,
+    disable_web_page_preview: false,
     reply_markup: {
       inline_keyboard: [
         [
@@ -297,39 +320,75 @@ async function sendDraftForApproval(article) {
   writeJson(DRAFTS_FILE, drafts);
 }
 
-function publishAndDeploy(article) {
-  let fileContent = fs.readFileSync(ARTICLES_FILE, "utf8");
-  fileContent = fileContent
-    .replace(/isBreaking:\s*true/g, "isBreaking: false")
-    .replace(/isLeadHero:\s*true/g, "isLeadHero: false");
+async function publishToSanity(article) {
+  const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "im5m0k26";
+  const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
+  const token = process.env.SANITY_API_WRITE_TOKEN;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://silkroadwire.com";
 
-  const marker = "export const ARTICLES: NewsArticle[] = [";
-  const markerIdx = fileContent.indexOf(marker);
-  if (markerIdx === -1) throw new Error("ARTICLES array not found in src/data/articles.ts");
+  if (!token) throw new Error("Missing SANITY_API_WRITE_TOKEN in .env.local");
 
-  const serialized = JSON.stringify(article, null, 2)
-    .split("\n")
-    .map((line) => "  " + line)
-    .join("\n");
+  const doc = {
+    _id: article.id,
+    _type: "dispatch",
+    headline: article.headline,
+    slug: { _type: "slug", current: article.slug },
+    subheadline: article.subheadline,
+    dateline: article.dateline,
+    regionSlug: article.regionSlug,
+    regionLabel: article.regionLabel,
+    region: { _type: "reference", _ref: `region-${article.regionSlug}` },
+    topicSlug: article.topicSlug,
+    topicLabel: article.topicLabel,
+    topic: { _type: "reference", _ref: `topic-${article.topicSlug}` },
+    publishedAt: article.publishedAt,
+    readTime: article.readTime,
+    ...(article.imageUrl
+      ? {
+          imageUrl: article.imageUrl,
+          imageCaption: article.imageCaption,
+          imageCredit: article.imageCredit,
+        }
+      : {}),
+    isBreaking: Boolean(article.isBreaking),
+    isLeadHero: Boolean(article.isLeadHero),
+    keyFacts: article.keyFacts,
+    globalSignal: article.globalSignal,
+    regionalImpact: article.regionalImpact,
+    body: article.body,
+    sources: (article.sources || []).map((s, idx) => ({
+      _key: `src-${idx}`,
+      outlet: s.outlet,
+      title: s.title,
+      url: s.url,
+      regionBias: s.regionBias,
+    })),
+  };
 
-  const updated =
-    fileContent.slice(0, markerIdx + marker.length) +
-    "\n" +
-    serialized +
-    ",\n" +
-    fileContent.slice(markerIdx + marker.length);
+  const res = await fetch(
+    `https://${projectId}.api.sanity.io/v2026-03-24/data/mutate/${dataset}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ mutations: [{ createOrReplace: doc }] }),
+    }
+  );
 
-  fs.writeFileSync(ARTICLES_FILE, updated, "utf8");
+  if (!res.ok) throw new Error(`Sanity publish failed: ${await res.text()}`);
 
-  try {
-    execSync(`git add src/data/articles.ts`, { stdio: "inherit" });
-    execSync(`git commit -m "news: publish ${article.slug}"`, { stdio: "inherit" });
-    execSync(`git push origin main`, { stdio: "inherit" });
-    return true;
-  } catch (err) {
-    console.warn("[WARN] Saved to src/data/articles.ts, but git push failed:", err.message);
-    return false;
-  }
+  await fetch(`${siteUrl}/api/revalidate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-revalidate-secret": process.env.REVALIDATE_SECRET || "",
+    },
+    body: JSON.stringify({ tag: "articles" }),
+  }).catch(() => {});
+
+  return true;
 }
 
 async function startTelegramListener() {
@@ -358,15 +417,13 @@ async function startTelegramListener() {
           }
 
           if (action === "approve") {
-            const pushed = publishAndDeploy(entry.article);
+            await publishToSanity(entry.article);
             delete drafts[draftId];
             writeJson(DRAFTS_FILE, drafts);
 
             await tgApi("sendMessage", {
               chat_id: chatId,
-              text: pushed
-                ? `🚀 LIVE DEPLOY TRIGGERED!\n\nPublished & pushed to GitHub:\nhttps://silkroadwire.com/news/${entry.article.slug}`
-                : `✅ Saved to src/data/articles.ts (run git push manually to deploy):\n/news/${entry.article.slug}`,
+              text: `🚀 PUBLISHED TO SANITY!\n\nLive at:\nhttps://silkroadwire.com/news/${entry.article.slug}`,
             });
           } else if (action === "edit") {
             entry.awaitingEdit = true;
@@ -388,7 +445,16 @@ async function startTelegramListener() {
           if (editingId) {
             const entry = drafts[editingId];
             await tgApi("sendMessage", { chat_id: chatId, text: "⏳ Revising draft with AI..." });
-            const revised = await synthesizeOrReviseArticle(entry.article, u.message.text);
+            let revised;
+            const txt = u.message.text.trim();
+            if (/^no photo$/i.test(txt)) {
+              revised = { ...entry.article, imageUrl: undefined, imageCaption: undefined, imageCredit: undefined };
+            } else if (/^photo:\s*https?:\/\//i.test(txt)) {
+              const customUrl = txt.replace(/^photo:\s*/i, "").trim();
+              revised = { ...entry.article, imageUrl: customUrl, imageCredit: "Official Press Release" };
+            } else {
+              revised = await synthesizeOrReviseArticle(entry.article, txt);
+            }
             delete drafts[editingId];
             writeJson(DRAFTS_FILE, drafts);
             await sendDraftForApproval(revised);
@@ -441,4 +507,3 @@ main().catch((err) => {
   console.error("Crawler failed:", err);
   process.exit(1);
 });
-EOF

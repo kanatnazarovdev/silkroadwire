@@ -1,6 +1,8 @@
-import { type SchemaTypeDefinition } from 'sanity';
-import { journalType } from './journalType';
+import { type SchemaTypeDefinition } from "sanity";
+import { dispatchType } from "./dispatch";
+import { regionType } from "./region";
+import { topicType } from "./topic";
 
 export const schema: { types: SchemaTypeDefinition[] } = {
-  types: [journalType],
+  types: [dispatchType, regionType, topicType],
 };

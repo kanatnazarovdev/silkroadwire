@@ -1,7 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { ARTICLES } from "@/data/articles";
+import type { NewsArticle } from "@/lib/constants";
+import { getAllArticles } from "@/lib/sanity";
 
 const TOPIC_META: Record<string, { title: string; description: string }> = {
   "middle-corridor": {
@@ -31,13 +32,14 @@ export default async function TopicPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const articles: NewsArticle[] = (await getAllArticles()) || [];
   const { slug } = await params;
   const meta = TOPIC_META[slug] || {
     title: slug.replace(/-/g, " ").toUpperCase(),
     description: "Verified reporting and strategic analysis from The Silk Road Wire.",
   };
 
-  const matching = ARTICLES.filter((a) => a.topicSlug === slug);
+  const matching = articles.filter((a) => a.topicSlug === slug);
 
   return (
     <main className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A] py-10 sm:py-14">
@@ -61,7 +63,7 @@ export default async function TopicPage({
                 {article.imageUrl && (
                   <div className="md:col-span-4">
                     <Link href={`/news/${article.slug}`}>
-                      <img
+                      <img referrerPolicy="no-referrer"
                         src={article.imageUrl}
                         alt={article.headline}
                         className="w-full h-48 object-cover border border-neutral-200"

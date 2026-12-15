@@ -1,30 +1,61 @@
+// src/app/sitemap.ts
 import type { MetadataRoute } from "next";
-import { ARTICLES, COUNTRIES } from "@/data/centralAsiaData";
+import { REGIONAL_DESKS, type NewsArticle } from "@/lib/constants";
+import { getAllArticles } from "@/lib/sanity";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://mycentralasia.com";
+const TOPICS = [
+  "middle-corridor",
+  "global-signal",
+  "energy-minerals",
+  "diplomacy-security",
+];
+
+function parseArticleDate(publishedAt?: string): Date {
+  if (!publishedAt) return new Date();
+  // Convert "DEC 15, 2026 • 12:01 EST" -> "DEC 15, 2026 12:01 EST"
+  const cleaned = publishedAt.replace("•", "").trim();
+  const parsed = new Date(cleaned);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = "https://silkroadwire.com";
+  const articles: NewsArticle[] = (await getAllArticles()) || [];
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${baseUrl}/`, lastModified: new Date(), changeFrequency: "daily", priority: 1.0 },
-    { url: `${baseUrl}/news`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
-    { url: `${baseUrl}/history`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.85 },
-    { url: `${baseUrl}/cuisine`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.85 },
-    { url: `${baseUrl}/expeditions`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.9 },
+    { url: `${baseUrl}/`, lastModified: new Date(), changeFrequency: "hourly", priority: 1.0 },
+    { url: `${baseUrl}/briefs`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
+    { url: `${baseUrl}/subscribe`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
   ];
 
-  const countryRoutes: MetadataRoute.Sitemap = COUNTRIES.map((country) => ({
-    url: `${baseUrl}/destinations/${country.slug}`,
+  const regionRoutes: MetadataRoute.Sitemap = [
+    ...REGIONAL_DESKS.map((desk) => ({
+      url: `${baseUrl}/region/${desk.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "daily" as const,
+      priority: 0.85,
+    })),
+    {
+      url: `${baseUrl}/region/eurasia-wide`,
+      lastModified: new Date(),
+      changeFrequency: "daily",
+      priority: 0.85,
+    },
+  ];
+
+  const topicRoutes: MetadataRoute.Sitemap = TOPICS.map((slug) => ({
+    url: `${baseUrl}/topic/${slug}`,
     lastModified: new Date(),
-    changeFrequency: "weekly",
+    changeFrequency: "daily",
     priority: 0.85,
   }));
 
-  const articleRoutes: MetadataRoute.Sitemap = ARTICLES.map((article) => ({
+  const articleRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
     url: `${baseUrl}/news/${article.slug}`,
-    lastModified: new Date(article.publishedAt),
-    changeFrequency: "monthly",
-    priority: 0.8,
+    lastModified: parseArticleDate(article.publishedAt),
+    changeFrequency: "weekly",
+    priority: 0.9,
   }));
 
-  return [...staticRoutes, ...countryRoutes, ...articleRoutes];
+  return [...staticRoutes, ...regionRoutes, ...topicRoutes, ...articleRoutes];
 }

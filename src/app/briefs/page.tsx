@@ -1,9 +1,11 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { ARTICLES } from "@/data/articles";
+import type { NewsArticle } from "@/lib/constants";
+import { getAllArticles } from "@/lib/sanity";
 
-export default function BriefsPage() {
+export default async function BriefsPage() {
+  const articles: NewsArticle[] = (await getAllArticles()) || [];
   return (
     <main className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A] py-10 sm:py-14">
       <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
@@ -17,12 +19,12 @@ export default function BriefsPage() {
             </h1>
           </div>
           <span className="font-mono text-xs text-neutral-500">
-            {ARTICLES.length} PUBLISHED {ARTICLES.length === 1 ? "REPORT" : "REPORTS"}
+            {articles.length} PUBLISHED {articles.length === 1 ? "REPORT" : "REPORTS"}
           </span>
         </div>
 
         <div className="divide-y divide-neutral-200">
-          {ARTICLES.map((article) => (
+          {articles.map((article) => (
             <article key={article.id} className="py-7 first:pt-0 grid grid-cols-1 md:grid-cols-12 gap-6">
               <div className="md:col-span-3 font-mono text-xs text-neutral-500 space-y-1">
                 <div className="font-bold text-[#DC2626]">{article.dateline}</div>

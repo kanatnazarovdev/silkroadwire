@@ -3,10 +3,14 @@ import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Share2, Bookmark } from "lucide-react";
-import { ARTICLES } from "@/data/articles";
+import type { NewsArticle } from "@/lib/constants";
+import { getAllArticles, getArticleBySlug } from "@/lib/sanity";
+
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  return ARTICLES.map((article) => ({
+  const articles: NewsArticle[] = (await getAllArticles()) || [];
+  return articles.map((article) => ({
     slug: article.slug,
   }));
 }
@@ -17,7 +21,7 @@ export default async function NewsArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = ARTICLES.find((a) => a.slug === slug);
+  const article: NewsArticle | null = await getArticleBySlug(slug);
 
   if (!article) {
     notFound();
@@ -104,34 +108,39 @@ export default async function NewsArticlePage({
           <div className="lg:col-span-8">
             {article.imageUrl && (
               <figure className="mb-8">
-                <img
+                <img referrerPolicy="no-referrer"
                   src={article.imageUrl}
                   alt={article.headline}
                   className="w-full max-h-[460px] object-cover border border-neutral-200"
                 />
-                {article.imageCaption && (
+                {(article.imageCaption || article.imageCredit) && (
                   <figcaption className="mt-2 font-mono text-[11px] text-neutral-500 leading-relaxed">
-                    {article.imageCaption}
+                    {article.imageCaption}{" "}
+                    {article.imageCredit && (
+                      <span className="text-neutral-400">• {article.imageCredit}</span>
+                    )}
                   </figcaption>
                 )}
               </figure>
             )}
 
             {/* Bloomberg "In This Article / Key Takeaways" Box */}
-            <div className="bg-[#F9F7F1] border-t-2 border-[#0A0A0A] p-5 sm:p-6 mb-8">
-              <h2 className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-3">
-                Key Takeaways
-              </h2>
-              <ul className="space-y-2.5 text-[15px] text-neutral-900 list-disc ps-5 leading-relaxed">
-                {article.keyFacts.map((fact, idx) => (
-                  <li key={idx}>{fact}</li>
-                ))}
-              </ul>
-            </div>
+            {article.keyFacts && article.keyFacts.length > 0 && (
+              <div className="bg-[#F9F7F1] border-t-2 border-[#0A0A0A] p-5 sm:p-6 mb-8">
+                <h2 className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-3">
+                  Key Takeaways
+                </h2>
+                <ul className="space-y-2.5 text-[15px] text-neutral-900 list-disc ps-5 leading-relaxed">
+                  {article.keyFacts.map((fact, idx) => (
+                    <li key={idx}>{fact}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Article Body Copy */}
             <div className="space-y-5 text-[17px] leading-[1.75] text-neutral-900">
-              {article.body.map((paragraph, idx) => (
+              {(article.body || []).map((paragraph, idx) => (
                 <p key={idx}>
                   {idx === 0 && (
                     <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#0A0A0A] me-2">
@@ -144,24 +153,30 @@ export default async function NewsArticlePage({
             </div>
 
             {/* Strategic Takeaway Callout */}
-            <div className="mt-10 border-t-2 border-[#26619C] bg-[#F9F7F1] p-6 space-y-4">
-              <div>
-                <h3 className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-1">
-                  Global Signal
-                </h3>
-                <p className="text-sm text-neutral-800 leading-relaxed">
-                  {article.globalSignal}
-                </p>
+            {(article.globalSignal || article.regionalImpact) && (
+              <div className="mt-10 border-t-2 border-[#26619C] bg-[#F9F7F1] p-6 space-y-4">
+                {article.globalSignal && (
+                  <div>
+                    <h3 className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-1">
+                      Global Signal
+                    </h3>
+                    <p className="text-sm text-neutral-800 leading-relaxed">
+                      {article.globalSignal}
+                    </p>
+                  </div>
+                )}
+                {article.regionalImpact && (
+                  <div className="border-t border-neutral-200 pt-4">
+                    <h3 className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#26619C] mb-1">
+                      Regional Outlook
+                    </h3>
+                    <p className="text-sm text-neutral-800 leading-relaxed">
+                      {article.regionalImpact}
+                    </p>
+                  </div>
+                )}
               </div>
-              <div className="border-t border-neutral-200 pt-4">
-                <h3 className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#26619C] mb-1">
-                  Regional Outlook
-                </h3>
-                <p className="text-sm text-neutral-800 leading-relaxed">
-                  {article.regionalImpact}
-                </p>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* RIGHT 4 COLUMNS: Sources, Desk Links & Newsletter */}
@@ -173,12 +188,12 @@ export default async function NewsArticlePage({
                   Reporting &amp; Sources
                 </h2>
                 <span className="font-mono text-[10px] text-neutral-500">
-                  {article.sources.length} VERIFIED
+                  {(article.sources || []).length} VERIFIED
                 </span>
               </div>
 
               <div className="divide-y divide-neutral-200">
-                {article.sources.map((src, idx) => (
+                {(article.sources || []).map((src, idx) => (
                   <a
                     key={idx}
                     href={src.url}

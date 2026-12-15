@@ -2,12 +2,14 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { ARTICLES, REGIONAL_DESKS } from "@/data/articles";
+import { REGIONAL_DESKS, type NewsArticle } from "@/lib/constants";
+import { getAllArticles } from "@/lib/sanity";
 
-export default function HomePage() {
-  const breaking = ARTICLES.filter((a) => a.isBreaking);
-  const hero = ARTICLES.find((a) => a.isLeadHero) || ARTICLES[0];
-  const secondaryArticles = hero ? ARTICLES.filter((a) => a.id !== hero.id) : [];
+export default async function HomePage() {
+  const articles: NewsArticle[] = (await getAllArticles()) || [];
+  const breaking = articles.filter((a) => a.isBreaking);
+  const hero = articles.find((a) => a.isLeadHero) || articles[0];
+  const secondaryArticles = hero ? articles.filter((a) => a.id !== hero.id) : [];
 
   return (
     <main className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A]">
@@ -55,9 +57,9 @@ export default function HomePage() {
                 </span>
               </div>
 
-              {ARTICLES.length > 0 ? (
+              {articles.length > 0 ? (
                 <div className="divide-y divide-neutral-200">
-                  {ARTICLES.map((item, idx) => (
+                  {articles.map((item, idx) => (
                     <article key={item.id} className="py-4 first:pt-0">
                       <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider mb-1.5">
                         {idx === 0 && (
@@ -134,7 +136,7 @@ export default function HomePage() {
                 {hero.imageUrl && (
                   <figure className="mb-6 border border-neutral-200 bg-neutral-100">
                     <Link href={`/news/${hero.slug}`}>
-                      <img
+                      <img referrerPolicy="no-referrer"
                         src={hero.imageUrl}
                         alt={hero.headline}
                         className="w-full h-64 sm:h-[380px] object-cover"
@@ -144,23 +146,25 @@ export default function HomePage() {
                       <figcaption className="px-4 py-2.5 bg-[#F9F7F1] border-t border-neutral-200 font-mono text-[11px] text-neutral-600">
                         {hero.imageCaption}{" "}
                         {hero.imageCredit && (
-                          <span className="text-neutral-400">• Photo: {hero.imageCredit}</span>
+                          <span className="text-neutral-400">• {hero.imageCredit}</span>
                         )}
                       </figcaption>
                     )}
                   </figure>
                 )}
 
-                <div className="bg-[#F9F7F1] border-s-4 border-[#26619C] p-5 sm:p-6 mb-6">
-                  <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-2.5">
-                    {hero.dateline} — AT A GLANCE
-                  </p>
-                  <ul className="space-y-2 text-sm sm:text-[15px] text-neutral-900 list-disc ps-4 leading-relaxed">
-                    {hero.keyFacts.slice(0, 3).map((fact, idx) => (
-                      <li key={idx}>{fact}</li>
-                    ))}
-                  </ul>
-                </div>
+                {hero.keyFacts && hero.keyFacts.length > 0 && (
+                  <div className="bg-[#F9F7F1] border-s-4 border-[#26619C] p-5 sm:p-6 mb-6">
+                    <p className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-2.5">
+                      {hero.dateline} — AT A GLANCE
+                    </p>
+                    <ul className="space-y-2 text-sm sm:text-[15px] text-neutral-900 list-disc ps-4 leading-relaxed">
+                      {hero.keyFacts.slice(0, 3).map((fact, idx) => (
+                        <li key={idx}>{fact}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between pt-2">
                   <Link
@@ -172,7 +176,7 @@ export default function HomePage() {
                   </Link>
 
                   <span className="font-mono text-xs text-neutral-500">
-                    {hero.sources.length} Verified Sources
+                    {(hero.sources || []).length} Verified Sources
                   </span>
                 </div>
               </article>
@@ -198,7 +202,7 @@ export default function HomePage() {
                     <div>
                       {item.imageUrl && (
                         <Link href={`/news/${item.slug}`} className="block mb-3.5 overflow-hidden border border-neutral-200">
-                          <img
+                          <img referrerPolicy="no-referrer"
                             src={item.imageUrl}
                             alt={item.headline}
                             className="w-full h-44 object-cover hover:scale-[1.02] transition-transform duration-300"
