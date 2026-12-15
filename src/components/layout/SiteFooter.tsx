@@ -18,7 +18,7 @@ const INTELLIGENCE_SECTIONS = [
   { name: "Regional Economy & Trade", href: "/topic/economy-trade" },
   { name: "Aviation, Visas & Connectivity", href: "/topic/travel-connectivity" },
   { name: "Geopolitics & Global Standing", href: "/topic/geopolitics" },
-  { name: "Editorial & Corroboration Standards", href: "/editorial-standards" },
+  // { name: "Editorial & Corroboration Standards", href: "/editorial-standards" },
 ];
 
 const SOCIAL_CHANNELS = [
@@ -213,7 +213,7 @@ export default function SiteFooter() {
           <div>
             &copy; {new Date().getFullYear()} THE SILK ROAD WIRE. ALL RIGHTS RESERVED.
           </div>
-          <div className="flex items-center gap-6">
+          {/* <div className="flex items-center gap-6">
             <Link href="/privacy" className="hover:text-white transition-colors">
               PRIVACY
             </Link>
@@ -223,7 +223,7 @@ export default function SiteFooter() {
             <Link href="/editorial-standards" className="hover:text-white transition-colors">
               METHODOLOGY
             </Link>
-          </div>
+          </div> */}
         </div>
       </div>
     </footer>
