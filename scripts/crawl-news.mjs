@@ -4,18 +4,24 @@ import Parser from "rss-parser";
 
 const parser = new Parser({
   timeout: 14000,
+  customFields: {
+    item: [
+      ["media:content", "mediaContent", { keepArray: true }],
+      ["media:thumbnail", "mediaThumbnail"],
+    ],
+  },
   headers: {
     "User-Agent": "TheSilkRoadWire-EditorialBot/1.0 (https://silkroadwire.com; editorial@silkroadwire.com)",
   },
 });
 
 const RSS_FEEDS = [
-  // Local & Regional Central Asian Outlets
+  // Local & Regional Central Asian Outlets (Rich source of official summit & infrastructure photos)
   { outlet: "Gazeta.uz (English)", url: "https://www.gazeta.uz/en/rss/", bias: "Local Domestic (Uzbekistan)", tier: "local" },
   { outlet: "Astana Times", url: "https://astanatimes.com/feed/", bias: "Local Domestic (Kazakhstan)", tier: "local" },
   { outlet: "24.kg (English)", url: "https://24.kg/english/rss/", bias: "Local Domestic (Kyrgyzstan)", tier: "local" },
   { outlet: "The Times of Central Asia", url: "https://timesca.com/feed/", bias: "Regional Wire", tier: "local" },
-  { outlet: "Eurasianet", url: "https://eurasianet.org/feed", bias: "Regional Specialist", tier: "local" },
+  { outlet: "Eurasianet", url: "https://eurasianet.org/rss.xml", bias: "Regional Specialist", tier: "local" },
   { outlet: "The Diplomat (Central Asia)", url: "https://thediplomat.com/regions/central-asia/feed/", bias: "Regional Policy", tier: "local" },
   { outlet: "RFE/RL Central Asia", url: "https://www.rferl.org/api/z-pqpiev-qpp", bias: "International Regional", tier: "local" },
 
@@ -30,6 +36,29 @@ const MAX_DRAFTS_PER_RUN = 1;
 const STATE_FILE = path.resolve("scripts/.seen-urls.json");
 const DRAFTS_FILE = path.resolve("scripts/.pending-drafts.json");
 const OFFSET_FILE = path.resolve("scripts/.tg-offset.txt");
+
+const BANNED_AI_PATTERNS = [
+  /\bunderscores?\b/i,
+  /\bhighlights?\b/i,
+  /\bpoised to\b/i,
+  /\bpivotal\b/i,
+  /\btapestry\b/i,
+  /\bdelve\b/i,
+  /\blandscape\b/i,
+  /\btestament to\b/i,
+  /\bkey takeaway\b/i,
+  /\bpolicymakers should\b/i,
+  /\bmoreover,\b/i,
+  /\bfurthermore,\b/i,
+  /\badditionally,\b/i,
+  /\bin contrast,\b/i,
+  /\bagainst this backdrop\b/i,
+  /\bmarks a significant\b/i,
+  /\bmay\s+(?:enhance|boost|increase|strengthen|attract)\b/i,
+  /\bcould\s+(?:enhance|boost|increase|strengthen|attract|significantly)\b/i,
+  /\bpotentially\b/i,
+  /\bGlobal\s+(?:media|markets|sports markets)\s+focus\s+on\b/i,
+];
 
 function readJson(file, fallback) {
   if (!fs.existsSync(file)) return fallback;
@@ -57,7 +86,11 @@ function stripHtml(str = "") {
 }
 
 function extractKeywords(title = "") {
-  const stop = new Set(["the", "and", "for", "with", "from", "into", "amid", "after", "over", "says", "new", "asia", "central", "kazakhstan", "uzbekistan", "kyrgyzstan", "tajikistan", "turkmenistan", "that", "this", "will", "have", "what", "expect"]);
+  const stop = new Set([
+    "the", "and", "for", "with", "from", "into", "amid", "after", "over", "says",
+    "new", "asia", "central", "kazakhstan", "uzbekistan", "kyrgyzstan",
+    "tajikistan", "turkmenistan", "that", "this", "will", "have", "what", "expect"
+  ]);
   return new Set(
     title
       .toLowerCase()
@@ -65,6 +98,94 @@ function extractKeywords(title = "") {
       .split(/\s+/)
       .filter((w) => w.length > 3 && !stop.has(w))
   );
+}
+
+function isValidEditorialImageUrl(url = "") {
+  if (!url || !/^https?:\/\//i.test(url)) return false;
+  const lower = url.toLowerCase();
+  const blockedPatterns = [
+    "news.google.com",
+    "googleusercontent.com",
+    "gstatic.com",
+    "logo",
+    "favicon",
+    "avatar",
+    "icon",
+    "placeholder",
+    "default-share",
+    "1x1",
+    ".svg",
+    ".gif",
+  ];
+  return !blockedPatterns.some((p) => lower.includes(p));
+}
+
+function extractVerifiedPressPhoto(html = "", baseUrl = "") {
+  const safePrPatterns = [
+    /press\s*service/i,
+    /akorda/i,
+    /president\.uz/i,
+    /gov\.kz/i,
+    /ministry/i,
+    /administration\s+of\s+the\s+president/i,
+    /cabinet\s+of\s+ministers/i,
+    /silkroad\s+innovation\s+hub/i,
+    /astana\s+hub/i,
+    /it\s+park/i,
+    /ufc|tko\s+group/i,
+    /ebrd|asian\s+development\s+bank|world\s+bank/i,
+    /kazmunaygas|uzbekneftegaz|samruk-kazyna/i,
+    / пресс-служба/i,
+  ];
+
+  const blockedAgencyPatterns = [
+    /reuters/i,
+    /getty/i,
+    /afp|agence\s+france/i,
+    /associated\s+press|\bap\b/i,
+    /tass|ria\s+novosti|sputnik/i,
+    /kazinform|kabar|trend\.az/i,
+    /shutterstock|alamy|istock|epa/i,
+  ];
+
+  // Look for <figure> blocks pairing an <img> with a <figcaption>
+  const figureMatches = [...html.matchAll(/<figure[^>]*>([\s\S]*?)<\/figure>/gi)];
+  for (const fig of figureMatches) {
+    const block = fig[1];
+    const imgMatch = block.match(/<img[^>]+(?:src|data-src)=["']([^"']+)["']/i);
+    const capMatch = block.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i);
+    if (!imgMatch?.[1] || !capMatch?.[1]) continue;
+
+    const captionText = stripHtml(capMatch[1]);
+    if (blockedAgencyPatterns.some((rx) => rx.test(captionText))) continue;
+    if (!safePrPatterns.some((rx) => rx.test(captionText))) continue;
+
+    try {
+      const resolvedUrl = new URL(imgMatch[1].trim(), baseUrl).href;
+      if (!isValidEditorialImageUrl(resolvedUrl)) continue;
+
+      // Extract clean credit portion (e.g., "Photo: Press Service of the Ministry...")
+      const creditMatch = captionText.match(/(?:Photo|Image|Credit)\s*:\s*([^.|\n]+)/i);
+      const cleanCredit = creditMatch
+        ? `Photo: ${creditMatch[1].trim()}`
+        : `Photo: ${captionText.slice(0, 75)}`;
+
+      return { imageUrl: resolvedUrl, imageCredit: cleanCredit };
+    } catch {}
+  }
+
+  // Also allow direct official presidential/ministry domains in og:image
+  const ogMatch = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
+  if (ogMatch?.[1]) {
+    try {
+      const resolved = new URL(ogMatch[1].trim(), baseUrl).href;
+      if (/^https?:\/\/(www\.)?(akorda\.kz|president\.uz|gov\.kz|primeminister\.kz)/i.test(resolved)) {
+        return { imageUrl: resolved, imageCredit: "Photo: Official Presidential Press Service" };
+      }
+    } catch {}
+  }
+
+  return null;
 }
 
 async function getUsedSanityImageUrls() {
@@ -81,32 +202,62 @@ async function getUsedSanityImageUrls() {
 }
 
 async function mirrorToSanityCdn(imageUrl) {
-  if (!imageUrl || imageUrl.includes("cdn.sanity.io")) return imageUrl;
+  if (!imageUrl) return null;
+  if (imageUrl.includes("cdn.sanity.io")) return imageUrl;
+
   const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "im5m0k26";
   const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
   const token = process.env.SANITY_API_WRITE_TOKEN;
   if (!token) return imageUrl;
+
   try {
     const imgRes = await fetch(imageUrl, {
-      headers: { "User-Agent": "TheSilkRoadWire/1.0 (https://silkroadwire.com)" },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; TheSilkRoadWire/1.0; +https://silkroadwire.com)",
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+      },
+      signal: AbortSignal.timeout(10000),
     });
-    if (!imgRes.ok) return imageUrl;
-    const buffer = Buffer.from(await imgRes.arrayBuffer());
+    if (!imgRes.ok) return null;
+
     const contentType = imgRes.headers.get("content-type") || "image/jpeg";
+    if (!contentType.startsWith("image/")) return null;
+
+    const buffer = Buffer.from(await imgRes.arrayBuffer());
+    if (buffer.byteLength < 18000) return null;
+
     const upRes = await fetch(
       `https://${projectId}.api.sanity.io/v2026-03-24/assets/images/${dataset}`,
       {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": contentType },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": contentType,
+        },
         body: buffer,
       }
     );
-    if (!upRes.ok) return imageUrl;
+    if (!upRes.ok) return null;
     const data = await upRes.json();
-    return data?.document?.url || imageUrl;
+    return data?.document?.url || null;
   } catch {
-    return imageUrl;
+    return null;
   }
+}
+
+async function fetchSourceArticlePhoto(sourceCandidates = []) {
+  for (const src of sourceCandidates) {
+    if (!src?.verifiedPrPhoto?.imageUrl) continue;
+    const hostedUrl = await mirrorToSanityCdn(src.verifiedPrPhoto.imageUrl);
+    if (hostedUrl) {
+      return {
+        imageUrl: hostedUrl,
+        imageCredit: src.verifiedPrPhoto.imageCredit,
+        isRealEventPhoto: true,
+      };
+    }
+  }
+  return null;
 }
 
 async function fetchWikimediaLeaderPhoto(leaderQueries = [], usedUrls = new Set()) {
@@ -115,13 +266,18 @@ async function fetchWikimediaLeaderPhoto(leaderQueries = [], usedUrls = new Set(
     if (!q || q.trim().split(/\s+/).length < 2) continue;
     const requiredTokens = q.toLowerCase().split(/\s+/).filter((t) => t.length > 3);
     try {
-      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`"${q}" filetype:bitmap`)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1200&format=json&origin=*`;
+      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`"${q}" filetype:bitmap`)}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|timestamp|extmetadata&iiurlwidth=1200&format=json&origin=*`;
       const res = await fetch(apiUrl, {
         headers: { "User-Agent": "TheSilkRoadWire/1.0 (https://silkroadwire.com)" },
       });
       if (!res.ok) continue;
       const data = await res.json();
-      const pages = Object.values(data?.query?.pages || {});
+      const pages = Object.values(data?.query?.pages || {}).sort((a, b) => {
+        const tA = a?.imageinfo?.[0]?.timestamp || "";
+        const tB = b?.imageinfo?.[0]?.timestamp || "";
+        return tB.localeCompare(tA);
+      });
+
       for (const page of pages) {
         const titleLower = (page?.title || "").toLowerCase();
         if (blockedNames.some((b) => titleLower.includes(b))) continue;
@@ -130,12 +286,14 @@ async function fetchWikimediaLeaderPhoto(leaderQueries = [], usedUrls = new Set(
         const thumbUrl = info?.thumburl || info?.url;
         if (!thumbUrl || usedUrls.has(thumbUrl)) continue;
         if (/\.svg$|\.tif$/i.test(thumbUrl)) continue;
+
         const rawArtist = info?.extmetadata?.Artist?.value || "Wikimedia Commons";
         const cleanArtist = stripHtml(rawArtist).slice(0, 60);
         const license = info?.extmetadata?.LicenseShortName?.value || "CC";
         return {
           imageUrl: thumbUrl,
           imageCredit: `Photo: ${cleanArtist} / Wikimedia Commons (${license})`,
+          isRealEventPhoto: false,
         };
       }
     } catch {}
@@ -143,14 +301,21 @@ async function fetchWikimediaLeaderPhoto(leaderQueries = [], usedUrls = new Set(
   return null;
 }
 
-async function fetchDynamicPhoto(queries = [], leaderQueries = []) {
+async function fetchDynamicPhoto({ sourceCandidates = [], leaderQueries = [], imageQueries = [] }) {
+  // Tier 1: Real-time event photo extracted from source news article & mirrored to Sanity CDN
+  const realEventPhoto = await fetchSourceArticlePhoto(sourceCandidates);
+  if (realEventPhoto) return realEventPhoto;
+
+  // Tier 2: Verified recent Wikimedia Commons portrait of named leaders
   const usedUrls = await getUsedSanityImageUrls();
   const wikiPhoto = await fetchWikimediaLeaderPhoto(leaderQueries, usedUrls);
   if (wikiPhoto) return wikiPhoto;
-  const unsplashKey = process.env.UNSPLASH_ACCESS_KEY;
-  if (!unsplashKey) return { imageUrl: undefined, imageCredit: undefined };
 
-  for (const rawQuery of queries) {
+  // Tier 3: Unsplash archival city/infrastructure fallback
+  const unsplashKey = process.env.UNSPLASH_ACCESS_KEY;
+  if (!unsplashKey) return { imageUrl: undefined, imageCredit: undefined, isRealEventPhoto: false };
+
+  for (const rawQuery of imageQueries) {
     if (!rawQuery) continue;
     try {
       const res = await fetch(
@@ -171,6 +336,7 @@ async function fetchDynamicPhoto(queries = [], leaderQueries = []) {
         return {
           imageUrl,
           imageCredit: `Photo by ${author} on Unsplash`,
+          isRealEventPhoto: false,
         };
       }
     } catch (err) {
@@ -178,7 +344,7 @@ async function fetchDynamicPhoto(queries = [], leaderQueries = []) {
     }
   }
 
-  return { imageUrl: undefined, imageCredit: undefined };
+  return { imageUrl: undefined, imageCredit: undefined, isRealEventPhoto: false };
 }
 
 async function tgApi(method, payload) {
@@ -194,6 +360,14 @@ async function tgApi(method, payload) {
   return data.result;
 }
 
+async function downloadTelegramPhotoToSanity(fileId) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const fileMeta = await tgApi("getFile", { file_id: fileId });
+  if (!fileMeta?.file_path) return null;
+  const tgFileUrl = `https://api.telegram.org/file/bot${token}/${fileMeta.file_path}`;
+  return await mirrorToSanityCdn(tgFileUrl);
+}
+
 async function fetchLatestCandidates(seenUrls) {
   const allItems = [];
   for (const feed of RSS_FEEDS) {
@@ -201,6 +375,12 @@ async function fetchLatestCandidates(seenUrls) {
       const parsed = await parser.parseURL(feed.url);
       for (const item of (parsed.items || []).slice(0, 12)) {
         if (!item.link) continue;
+        const rssImage =
+          item.enclosure?.url ||
+          item.mediaContent?.[0]?.$?.url ||
+          item.mediaThumbnail?.$?.url ||
+          null;
+
         allItems.push({
           outlet: feed.outlet,
           bias: feed.bias,
@@ -209,6 +389,7 @@ async function fetchLatestCandidates(seenUrls) {
           link: item.link.trim(),
           pubDate: item.pubDate || item.isoDate || new Date().toISOString(),
           snippet: stripHtml(item.contentSnippet || item.content || "").slice(0, 1600),
+          rssImageUrl: isValidEditorialImageUrl(rssImage) ? rssImage : null,
           keywords: extractKeywords(item.title || ""),
           unseen: !seenUrls.includes(item.link.trim()),
         });
@@ -218,9 +399,9 @@ async function fetchLatestCandidates(seenUrls) {
     }
   }
 
-  // Group unseen items with corroborating global + local coverage on the same story
+  const eurasiaRx = /\b(central asia|kazakh|uzbek|kyrgyz|tajik|turkmen|astana|tashkent|bishkek|dushanbe|ashgabat|caucasus|azerbaijan|baku|armenia|georgia|silk road|middle corridor|caspian|eurasia|sco|shanghai cooperation)\b/i;
   const unseenItems = allItems
-    .filter((i) => i.unseen)
+    .filter((i) => i.unseen && (i.tier === "local" || eurasiaRx.test(i.title + " " + i.snippet)))
     .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
 
   const clusters = [];
@@ -230,18 +411,19 @@ async function fetchLatestCandidates(seenUrls) {
     if (clusteredLinks.has(lead.link)) continue;
     clusteredLinks.add(lead.link);
 
-    const corroborating = allItems.filter((other) => {
-      if (other.link === lead.link || other.outlet === lead.outlet) return false;
-      let overlap = 0;
-      for (const kw of lead.keywords) {
-        if (other.keywords.has(kw)) overlap++;
-      }
-      return overlap >= 2;
-    }).slice(0, 4);
+    const corroborating = allItems
+      .filter((other) => {
+        if (other.link === lead.link || other.outlet === lead.outlet) return false;
+        let overlap = 0;
+        for (const kw of lead.keywords) {
+          if (other.keywords.has(kw)) overlap++;
+        }
+        return overlap >= 2;
+      })
+      .slice(0, 4);
 
     for (const c of corroborating) clusteredLinks.add(c.link);
 
-    // Grab top 3 global macro headlines (Guardian/Bloomberg/Reuters) as global backdrop
     const globalBackdrop = allItems
       .filter((g) => g.tier === "global")
       .slice(0, 4)
@@ -251,12 +433,10 @@ async function fetchLatestCandidates(seenUrls) {
       lead,
       corroborating,
       globalBackdrop,
-      hasCrossTierMatch:
-        lead.tier !== (corroborating[0]?.tier || lead.tier),
+      hasCrossTierMatch: lead.tier !== (corroborating[0]?.tier || lead.tier),
     });
   }
 
-  // Prioritize stories corroborated across both local Central Asian and global outlets
   return clusters.sort((a, b) => {
     const scoreA = a.corroborating.length * 2 + (a.hasCrossTierMatch ? 5 : 0);
     const scoreB = b.corroborating.length * 2 + (b.hasCrossTierMatch ? 5 : 0);
@@ -264,100 +444,38 @@ async function fetchLatestCandidates(seenUrls) {
   });
 }
 
-async function fetchFullArticleText(url, fallbackSnippet) {
+async function fetchFullArticleAndImage(item) {
   try {
-    const res = await fetch(url, {
+    const res = await fetch(item.link, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; TheSilkRoadWire/1.0)" },
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return fallbackSnippet;
+    if (!res.ok) return { text: item.snippet, verifiedPrPhoto: null };
     const html = await res.text();
+    const verifiedPrPhoto = extractVerifiedPressPhoto(html, res.url || item.link);
     const paragraphs = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
       .map((m) => stripHtml(m[1]))
       .filter((t) => t.length > 50);
     const joined = paragraphs.join("\n\n").slice(0, 4500);
-    return joined.length > fallbackSnippet.length ? joined : fallbackSnippet;
+    return {
+      text: joined.length > item.snippet.length ? joined : item.snippet,
+      verifiedPrPhoto,
+    };
   } catch {
-    return fallbackSnippet;
+    return { text: item.snippet, verifiedPrPhoto: null };
   }
 }
 
-async function synthesizeOrReviseArticle(clusterOrExisting, editInstruction = null) {
+async function callLlmJson(messages, tier = "writer", temperature = 0.35) {
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("Missing OPENAI_API_KEY");
+  if (!apiKey) throw new Error("Missing OPENAI_API_KEY in .env.local");
 
-  const systemPrompt = `You are the Senior Geopolitical & Economic Editor at The Silk Road Wire (silkroadwire.com), an institutional intelligence wire covering Central Asia and the South Caucasus.
-EDITORIAL MANDATE:
-- Accept ONLY hard geopolitics, diplomacy, trade corridors, energy, critical minerals, sovereign finance, infrastructure, security, or AI/tech policy relevant to Central Asia / Eurasia.
-- Reject entertainment, sports, celebrity news, arts, or non-Eurasian local crime/weather by returning {"skip": true, "reason": "Off-beat or outside regional scope"}.
-- Synthesize BOTH global market/editorial framing (Bloomberg, Reuters, The Guardian) AND Central Asian domestic reporting (Gazeta.uz, Astana Times, 24.kg, Eurasianet).
-- Deliver a sharp, concise "So What" conclusion explaining what global macro developments mean operationally for Central Asia.
-- Never use "N/A" in datelines. Return strictly valid JSON.`;
-
-  let userPrompt;
-  if (editInstruction) {
-    userPrompt = `Revise this existing NewsArticle JSON according to the editor's instruction:
-INSTRUCTION: "${editInstruction}"
-
-EXISTING JSON:
-${JSON.stringify(clusterOrExisting, null, 2)}
-
-Return the full updated JSON with the exact same keys.`;
-  } else {
-    const { lead, corroborating, globalBackdrop } = clusterOrExisting;
-    const leadText = await fetchFullArticleText(lead.link, lead.snippet);
-    const extraSourcesText = await Promise.all(
-      corroborating.map(async (c, i) => {
-        const text = await fetchFullArticleText(c.link, c.snippet);
-        return `CORROBORATING SOURCE ${i + 1} [${c.outlet} | ${c.bias}]:\nHEADLINE: ${c.title}\nURL: ${c.link}\nTEXT: ${text.slice(0, 2000)}`;
-      })
-    );
-
-    userPrompt = `Synthesize this story into an institutional NewsArticle JSON object (or return {"skip": true, "reason": "..."} if off-beat):
-
-PRIMARY SOURCE [${lead.outlet} | ${lead.bias}]:
-HEADLINE: ${lead.title}
-URL: ${lead.link}
-DATE: ${lead.pubDate}
-TEXT: ${leadText}
-
-${extraSourcesText.length > 0 ? extraSourcesText.join("\n\n") : "NO DIRECT CORROBORATING SOURCE — contrast with the global macro backdrop below."}
-
-CURRENT GLOBAL MACRO BACKDROP (The Guardian / Bloomberg / Reuters):
-${globalBackdrop.join("\n")}
-
-Return strictly valid JSON with these exact keys:
-{
-  "skip": false,
-  "slug": "url-safe-kebab-case-slug",
-  "headline": "Punchy active-verb institutional headline (max 14 words)",
-  "subheadline": "1-sentence executive summary (max 24 words)",
-  "dateline": "PRIMARY CITY / SECONDARY CITY IN CAPS (never use N/A)",
-  "regionSlug": "one of: kazakhstan | uzbekistan | kyrgyzstan | tajikistan | turkmenistan | eurasia-wide",
-  "regionLabel": "Human readable region name",
-  "topicSlug": "one of: middle-corridor | global-signal | energy-minerals | diplomacy-security",
-  "topicLabel": "Human readable topic label",
-  "readTime": "4 MIN READ",
-  "leaderQueries": [
-    "Exact full first-and-last names of primary Central Asian or US leaders featured in the headline (e.g. Shavkat Mirziyoyev, Kassym-Jomart Tokayev, Sadyr Japarov). NEVER output generic terms like G20 summit or Armenia. Return [] if no specific leader is central."
-  ],
-  "imageQueries": [
-    "2-3 word concrete Unsplash query for the specific city, landmark, or physical infrastructure (e.g. Tashkent Uzbekistan, Almaty Kazakhstan, cargo freight train, oil pipeline). Return [] if purely abstract diplomacy."
-  ],
-  "imageCaption": "Honest archival caption describing the city or infrastructure shown. NEVER claim a stock photo depicts specific leaders signing an agreement.",
-  "keyFacts": ["Fact 1 with concrete figures/actors", "Fact 2", "Fact 3"],
-  "globalSignal": "1-2 sentences contrasting Western/global outlet framing (Bloomberg/Guardian/Reuters) with Central Asian domestic priorities.",
-  "regionalImpact": "Concise 2-sentence 'So What' verdict on what this means for Central Asian capital flows, transit corridors, or geopolitical leverage.",
-  "body": [
-    "Paragraph 1 (70-90 words): Hard news lead with exact names, titles, venue, date, and concrete agreement/figures.",
-    "Paragraph 2 (75-95 words): Commercial, legal, or infrastructure mechanics (routes, capital commitments, timelines, sectors).",
-    "Paragraph 3 (75-95 words): Global vs. Local Framing — how Bloomberg/Guardian/Reuters frame the macro risk versus how Tashkent/Astana/Bishkek outlets frame domestic gains.",
-    "Paragraph 4 (75-95 words): Corridor & market context — impact on Middle Corridor transit, energy/minerals, or regional supply chains.",
-    "Paragraph 5 (70-90 words): Great-power balance (Washington, Beijing, Moscow, Brussels, Ankara, or Gulf investors).",
-    "Paragraph 6 (55-75 words): The Bottom Line for Eurasia — crisp, non-repetitive 'So What' takeaway for investors and policymakers."
-  ]
-}`;
-  }
+  const modelMap = {
+    fast: "gpt-6-luna",
+    writer: "gpt-6.1-terra",
+    editor: "gpt-6.1-terra",
+  };
+  const model = modelMap[tier] || "gpt-6.1-terra";
 
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -366,25 +484,183 @@ Return strictly valid JSON with these exact keys:
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "gpt-4o",
-      temperature: 0.25,
+      model,
       response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
+      messages,
     }),
   });
 
-  if (!res.ok) throw new Error(`OpenAI API error: ${await res.text()}`);
+  if (!res.ok) throw new Error(`OpenAI API error (${model}): ${await res.text()}`);
   const data = await res.json();
-  const parsed = JSON.parse(data.choices[0].message.content);
+  return JSON.parse(data.choices[0].message.content);
+}
 
-  if (parsed.skip) return { skip: true, reason: parsed.reason };
-  if (editInstruction) return { ...clusterOrExisting, ...parsed };
+async function synthesizeOrReviseArticle(clusterOrExisting, editInstruction = null) {
+  const wireSystemPrompt = `You are a Senior Wire Desk Editor trained under The Bloomberg Way and Reuters Handbook of Journalism standards. You write crisp, dry, institutional dispatches for The Silk Road Wire (silkroadwire.com).
 
-  const { lead, corroborating } = clusterOrExisting;
-  const photo = await fetchDynamicPhoto([...(parsed.imageQueries || []), parsed.regionLabel], parsed.leaderQueries || []);
+HARD JOURNALISM RULES:
+1. STRICT FACTUAL BODY (ZERO META-COMMENTARY): Body paragraphs must contain ONLY who, what, when, where, commercial/legal mechanics, and direct attributed quotes. NEVER write paragraphs inside the body discussing what "global markets focus on" or what "local outlets report"—that analysis belongs exclusively in the globalSignal field.
+2. CITE ONCE RULE: Attribute the primary news outlet once in Paragraph 1 or 2 (e.g., "the Astana Times reported"). Do NOT repeat the outlet's name in later paragraphs—let subsequent facts and official statements stand cleanly on their own.
+3. CONCRETE STAKES IN SIGNAL & OUTLOOK BOXES: Never use hedging words ("may," "could," "potentially," "might") or vague filler ("Global markets focus on..."). Name specific counterparties, executives, precedents, venues, or dollar/tonnage metrics.
+4. INVERTED PYRAMID & WIRE PACING: Keep paragraphs tight (1 to 3 sentences, 35–60 words max). Mix short 8-to-12 word declarative sentences with data-heavy sentences.
+5. ZERO ADJECTIVE BLOAT: Cut "significant," "crucial," "ambitious," "strategic," "comprehensive," "robust," "key," "landmark," and "poised to."
+6. BANNED AI PHRASES: Never use "delve," "tapestry," "testament," "landscape," "in contrast," "moreover," "furthermore," "additionally," "it is worth noting," "against this backdrop," or "in conclusion."
+
+FEW-SHOT BENCHMARK:
+[BAD AI DRAFT]:
+"Global sports markets focus on major UFC events in North America and Europe, while the Astana Times reports Kazakhstan is poised to significantly boost tourism. This may enhance Almaty's international profile, potentially increasing foreign visitors."
+
+[GOOD WIRE DISPATCH]:
+"ASTANA — TKO Group Holdings will stage a UFC card and Zuffa Boxing event in Almaty under a new agreement signed with Kazakh state sports authorities, the Astana Times reported.\n\nThe contract brings the promotion to Central Asia for the first time, pairing an octagon fight night with a boxing showcase at Almaty Arena.\n\nKazakhstan's Ministry of Tourism and Sports expects the doubleheader to draw regional spectators and international broadcast coverage across Eurasia."
+[GOOD GLOBAL SIGNAL]: "International MMA media are centering coverage on undefeated Kazakh welterweight contender Shavkat Rakhmonov headlining on home soil, while Astana outlets emphasize state sports-tourism revenue and the Zuffa Boxing co-promotion."
+[GOOD REGIONAL OUTLOOK]: "Almaty becomes the first Central Asian city to host a UFC card, expanding TKO Group's Eurasian footprint following Baku, Azerbaijan's debut event in 2025."`;
+
+  if (editInstruction) {
+    const revised = await callLlmJson(
+      [
+        { role: "system", content: wireSystemPrompt },
+        {
+          role: "user",
+          content: `Revise this existing NewsArticle JSON per the editor's instruction while obeying all Hard Journalism Rules:
+INSTRUCTION: "${editInstruction}"
+EXISTING JSON:
+${JSON.stringify(clusterOrExisting, null, 2)}
+Return the full updated JSON with the exact same keys.`,
+        },
+      ],
+      "writer",
+      0.3
+    );
+    return { ...clusterOrExisting, ...revised };
+  }
+
+  const { lead, corroborating, globalBackdrop } = clusterOrExisting;
+  const leadData = await fetchFullArticleAndImage(lead);
+  const extraSourcesData = await Promise.all(
+    corroborating.map(async (c, i) => {
+      const fetched = await fetchFullArticleAndImage(c);
+      return {
+        ...c,
+        verifiedPrPhoto: fetched.verifiedPrPhoto,
+        promptBlock: `CORROBORATING SOURCE ${i + 1} [${c.outlet} | ${c.bias}]:\nHEADLINE: ${c.title}\nURL: ${c.link}\nTEXT: ${fetched.text.slice(0, 2000)}`,
+      };
+    })
+  );
+
+  clusterOrExisting._extractedImages = [
+    { outlet: lead.outlet, tier: lead.tier, verifiedPrPhoto: leadData.verifiedPrPhoto },
+    ...extraSourcesData.map((s) => ({
+      outlet: s.outlet,
+      tier: s.tier,
+      verifiedPrPhoto: s.verifiedPrPhoto,
+    })),
+  ].sort((a, b) => Number(a.tier === "local") - Number(b.tier === "local"));
+
+  // PASS 1: Pure Fact Extraction via gpt-6-luna
+  const rawBundle = `PRIMARY [${lead.outlet}]: ${lead.title}\n${leadData.text}\n\n${extraSourcesData.map((s) => s.promptBlock).join("\n\n")}`;
+  const factSheet = await callLlmJson(
+    [
+      {
+        role: "system",
+        content:
+          "You are a wire desk research clerk. Extract ONLY hard, verifiable facts, dates, locations, dollar/tonnage numbers, company/ministry names, and verbatim quotes. Reject routine sports match results, celebrity gossip, arts/theater, lifestyle, or non-Eurasian local crime/weather (accept sports ONLY when tied to major sovereign infrastructure, state tourism investment, or multinational venue contracts).",
+      },
+      {
+        role: "user",
+        content: `Extract a clean fact sheet from these sources (or return {"skip": true, "reason": "..."} if off-beat):
+${rawBundle}
+
+Return JSON:
+{
+  "skip": false,
+  "actors": ["Exact names, titles, ministries, companies"],
+  "numbers": ["Exact dollar amounts, percentages, tonnages, dates"],
+  "verifiedFacts": ["Atomic fact 1 with attribution", "Atomic fact 2 with attribution"],
+  "quotes": ["Direct attributed quote if present"],
+  "nextMilestone": "Concrete upcoming date, tender, or operational step"
+}`,
+      },
+    ],
+    "fast",
+    0.0
+  );
+
+  if (factSheet.skip) return { skip: true, reason: factSheet.reason };
+
+  // PASS 2: Inverted-Pyramid Wire Drafting via gpt-6.1-terra
+  const draftJson = await callLlmJson(
+    [
+      { role: "system", content: wireSystemPrompt },
+      {
+        role: "user",
+        content: `Write a publication-ready wire dispatch using ONLY the verified Fact Sheet below. Do NOT invent facts or claim global outlets covered this unless listed in VERIFIED SOURCES.
+
+VERIFIED SOURCES: ${[lead.outlet, ...corroborating.map((c) => c.outlet)].join(", ")}
+DATELINE DATE: ${lead.pubDate}
+VERIFIED FACT SHEET:
+${JSON.stringify(factSheet, null, 2)}
+
+GLOBAL MARKET CONTEXT (for background awareness only—do not fabricate links):
+${globalBackdrop.join("\n")}
+
+Return strictly valid JSON:
+{
+  "slug": "url-safe-kebab-case-slug",
+  "headline": "Active-verb wire headline, max 12 words, no colons or clickbait",
+  "subheadline": "1-sentence factual deck with key figure or actor, max 20 words",
+  "dateline": "PRIMARY CITY / SECONDARY CITY IN CAPS",
+  "regionSlug": "one of: kazakhstan | uzbekistan | kyrgyzstan | tajikistan | turkmenistan | eurasia-wide",
+  "regionLabel": "Human readable region name",
+  "topicSlug": "one of: middle-corridor | global-signal | energy-minerals | diplomacy-security",
+  "topicLabel": "Human readable topic label",
+  "readTime": "3 MIN READ",
+  "leaderQueries": ["Exact full first-and-last names of named presidents/leaders in headline, or []"],
+  "imageQueries": ["2-3 word concrete Unsplash query for city or physical infrastructure, or []"],
+  "eventCaption": "1-sentence factual caption describing the news photo.",
+  "archivalCaption": "City, Country — File photo.",
+  "keyFacts": ["Fact 1 with exact figure", "Fact 2 with exact figure", "Fact 3 with exact figure"],
+  "globalSignal": "1-2 concrete sentences comparing specific international coverage angles, named principals, or capital markets against domestic reporting—zero generic 'Global markets focus on' filler.",
+  "regionalImpact": "1-2 declarative sentences stating one concrete precedent, venue/corridor milestone, or economic metric—zero 'may,' 'could,' or 'potentially.'",
+  "body": [
+    "Paragraph 1 (40-60 words): Hard wire lead—Who, What, Where, When, exact figures, and single primary outlet attribution.",
+    "Paragraph 2 (40-65 words): Operational/commercial mechanics—contract terms, capacity, routes, or financial structure (do NOT repeat the outlet name).",
+    "Paragraph 3 (40-60 words): Direct attributed quote or official position from a named ministry, executive, or principal.",
+    "Paragraph 4 (35-55 words): Concrete next operational milestone—construction start, tender date, ratification vote, or event schedule (NO meta-commentary on media framing)."
+  ]
+}`,
+      },
+    ],
+    "writer",
+    0.35
+  );
+
+  // PASS 3: Copy-Desk De-AI Linter via gpt-6.1-terra
+  const fullTextBlob = [draftJson.headline, draftJson.subheadline, draftJson.globalSignal, draftJson.regionalImpact, ...(draftJson.body || [])].join(" ");
+  const triggeredPatterns = BANNED_AI_PATTERNS.filter((rx) => rx.test(fullTextBlob)).map((rx) => rx.source);
+
+  let finalJson = draftJson;
+  if (triggeredPatterns.length > 0) {
+    const cleaned = await callLlmJson(
+      [
+        { role: "system", content: wireSystemPrompt },
+        {
+          role: "user",
+          content: `COPY-DESK LINT FAILURE: Your draft triggered these banned AI patterns: ${triggeredPatterns.join(", ")}.
+Rewrite the affected sentences in "headline", "subheadline", "globalSignal", "regionalImpact", and "body" so they read like dry Reuters/Bloomberg wire copy. Keep all numbers and facts identical. Return the full corrected JSON:
+${JSON.stringify(draftJson, null, 2)}`,
+        },
+      ],
+      "editor",
+      0.15
+    );
+    finalJson = { ...draftJson, ...cleaned };
+  }
+
+  const photo = await fetchDynamicPhoto({
+    sourceCandidates: clusterOrExisting._extractedImages || [],
+    leaderQueries: finalJson.leaderQueries || [],
+    imageQueries: [...(finalJson.imageQueries || []), finalJson.regionLabel],
+  });
 
   const allSources = [lead, ...corroborating].map((s) => ({
     outlet: s.outlet,
@@ -395,29 +671,31 @@ Return strictly valid JSON with these exact keys:
 
   return {
     id: `wire-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    slug: parsed.slug,
-    headline: parsed.headline,
-    subheadline: parsed.subheadline,
-    dateline: parsed.dateline,
-    regionSlug: parsed.regionSlug,
-    regionLabel: parsed.regionLabel,
-    topicSlug: parsed.topicSlug,
-    topicLabel: parsed.topicLabel,
+    slug: finalJson.slug,
+    headline: finalJson.headline,
+    subheadline: finalJson.subheadline,
+    dateline: finalJson.dateline,
+    regionSlug: finalJson.regionSlug,
+    regionLabel: finalJson.regionLabel,
+    topicSlug: finalJson.topicSlug,
+    topicLabel: finalJson.topicLabel,
     publishedAt: formatEstTimestamp(lead.pubDate),
-    readTime: parsed.readTime || "4 MIN READ",
+    readTime: finalJson.readTime || "3 MIN READ",
     ...(photo.imageUrl
       ? {
           imageUrl: photo.imageUrl,
-          imageCaption: parsed.imageCaption || `${parsed.dateline} — The Silk Road Wire.`,
+          imageCaption: photo.isRealEventPhoto
+            ? finalJson.eventCaption || `${finalJson.headline} — The Silk Road Wire.`
+            : finalJson.archivalCaption || `${finalJson.dateline} — File photo.`,
           imageCredit: photo.imageCredit,
         }
       : {}),
     isBreaking: true,
     isLeadHero: true,
-    keyFacts: parsed.keyFacts || [],
-    globalSignal: parsed.globalSignal || "",
-    regionalImpact: parsed.regionalImpact || "",
-    body: parsed.body || [],
+    keyFacts: finalJson.keyFacts || [],
+    globalSignal: finalJson.globalSignal || "",
+    regionalImpact: finalJson.regionalImpact || "",
+    body: finalJson.body || [],
     sources: allSources,
   };
 }
@@ -428,7 +706,7 @@ async function sendDraftForApproval(article) {
   const sourcesList = (article.sources || [])
     .map((s) => `• ${s.outlet} (${s.regionBias}): ${s.url}`)
     .join("\n");
-  const bodyPreview = article.body.slice(0, 3).join("\n\n");
+  const bodyPreview = article.body.join("\n\n");
 
   const previewText = [
     `📝 DRAFT READY (${article.sources.length} SOURCES)`,
@@ -447,7 +725,7 @@ async function sendDraftForApproval(article) {
     `🧭 SO WHAT (REGIONAL VERDICT):`,
     article.regionalImpact,
     ``,
-    `📄 LEAD EXCERPT (${article.body.length} paragraphs total):`,
+    `📄 FULL DISPATCH (${article.body.length} paragraphs):`,
     bodyPreview,
     ``,
     `📎 SOURCES:`,
@@ -549,7 +827,7 @@ async function startTelegramListener() {
   const chatId = String(process.env.TELEGRAM_CHAT_ID);
   let offset = fs.existsSync(OFFSET_FILE) ? Number(fs.readFileSync(OFFSET_FILE, "utf8")) : 0;
 
-  console.log("Listening for Telegram button taps & edit replies... (Press Ctrl+C to stop)");
+  console.log("Listening for Telegram button taps, photo uploads & edit replies... (Press Ctrl+C to stop)");
 
   while (true) {
     try {
@@ -584,12 +862,34 @@ async function startTelegramListener() {
             writeJson(DRAFTS_FILE, drafts);
             await tgApi("sendMessage", {
               chat_id: chatId,
-              text: `✏️ Reply with edit instructions (or "no photo" / "photo: https://...") for "${entry.article.headline}":`,
+              text: `✏️ Reply with edit instructions, send a photo directly, or type "no photo" / "photo: https://..." for "${entry.article.headline}":`,
             });
           } else if (action === "reject") {
             delete drafts[draftId];
             writeJson(DRAFTS_FILE, drafts);
             await tgApi("sendMessage", { chat_id: chatId, text: "🗑️ Draft rejected and discarded." });
+          }
+        }
+
+        // Handle direct photo uploads in Telegram while editing a draft
+        if (u.message?.photo && String(u.message.chat.id) === chatId) {
+          const drafts = readJson(DRAFTS_FILE, {});
+          const editingId = Object.keys(drafts).find((id) => drafts[id].awaitingEdit);
+          if (editingId) {
+            const entry = drafts[editingId];
+            await tgApi("sendMessage", { chat_id: chatId, text: "⏳ Uploading photo to Sanity CDN..." });
+            const largestPhoto = u.message.photo[u.message.photo.length - 1];
+            const hostedUrl = await downloadTelegramPhotoToSanity(largestPhoto.file_id);
+            const caption = u.message.caption?.trim();
+            const revised = {
+              ...entry.article,
+              ...(hostedUrl ? { imageUrl: hostedUrl, imageCredit: "Official Press Service" } : {}),
+              ...(caption ? { imageCaption: caption } : {}),
+            };
+            delete drafts[editingId];
+            writeJson(DRAFTS_FILE, drafts);
+            await sendDraftForApproval(revised);
+            continue;
           }
         }
 
@@ -604,9 +904,15 @@ async function startTelegramListener() {
             if (/^no photo$/i.test(txt)) {
               revised = { ...entry.article, imageUrl: undefined, imageCaption: undefined, imageCredit: undefined };
             } else if (/^photo:\s*https?:\/\//i.test(txt)) {
-              const customUrl = txt.replace(/^photo:\s*/i, "").trim();
+              const rawPayload = txt.replace(/^photo:\s*/i, "").trim();
+              const [customUrl, customCredit] = rawPayload.split("|").map((s) => s.trim());
               const hostedUrl = await mirrorToSanityCdn(customUrl);
-              revised = { ...entry.article, imageUrl: hostedUrl, imageCredit: "Official Press Service" };
+              revised = {
+                ...entry.article,
+                imageUrl: hostedUrl || customUrl,
+                imageCredit: customCredit || "Photo: Official Press Service",
+              };
+            };
             } else {
               revised = await synthesizeOrReviseArticle(entry.article, txt);
             }
