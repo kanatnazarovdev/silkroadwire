@@ -73,7 +73,7 @@ export async function tgApi(method: string, payload: Record<string, unknown>) {
 
 async function sanityQuery<T>(groq: string): Promise<T> {
   const token = process.env.SANITY_API_WRITE_TOKEN;
-  const url = `https://${SANITY_PROJECT_ID}.api.sanity.io/${SANITY_API_VER}/data/query/${SANITY_DATASET}?query=${encodeURIComponent(groq)}`;
+  const url = `https://${SANITY_PROJECT_ID}.api.sanity.io/${SANITY_API_VER}/data/query/${SANITY_DATASET}?perspective=raw&query=${encodeURIComponent(groq)}`;
   const res = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store",
