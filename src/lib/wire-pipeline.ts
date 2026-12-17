@@ -361,24 +361,31 @@ export async function handleTelegramWebhookUpdate(u: any) {
     }
 
     if (action === "approve") {
-      await tgApi("editMessageReplyMarkup", { chat_id: chatId, message_id: msgId, reply_markup: { inline_keyboard: [] } });
-      const { awaitingEdit, ...cleanDoc } = draft;
-      cleanDoc._id = draftId;
-      await sanityMutate([
-        { createOrReplace: cleanDoc },
-        { delete: { id: `drafts.${draftId}` } },
-      ]);
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://silkroadwire.com";
-      await fetch(`${siteUrl}/api/revalidate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
-        body: JSON.stringify({ tag: "articles" }),
-      }).catch(() => {});
+      try {
+        const { awaitingEdit, _rev, _createdAt, _updatedAt, ...cleanDoc } = draft;
+        cleanDoc._id = draftId;
+        await sanityMutate([
+          { createOrReplace: cleanDoc },
+          { delete: { id: `drafts.${draftId}` } },
+        ]);
+        await tgApi("editMessageReplyMarkup", { chat_id: chatId, message_id: msgId, reply_markup: { inline_keyboard: [] } });
+        const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.silkroadwire.com").replace(/\/$/, "");
+        await fetch(`${siteUrl}/api/revalidate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
+          body: JSON.stringify({ tag: "articles" }),
+        }).catch(() => {});
 
-      await tgApi("sendMessage", {
-        chat_id: chatId,
-        text: `🚀 PUBLISHED LIVE!\nhttps://silkroadwire.com/news/${cleanDoc.slug?.current}`,
-      });
+        await tgApi("sendMessage", {
+          chat_id: chatId,
+          text: `🚀 PUBLISHED LIVE!\nhttps://www.silkroadwire.com/news/${cleanDoc.slug?.current}`,
+        });
+      } catch (err: any) {
+        await tgApi("sendMessage", {
+          chat_id: chatId,
+          text: `❌ Publish failed: ${err?.message || String(err)}`,
+        }).catch(() => {});
+      }
     } else if (action === "edit") {
       await sanityMutate([{ patch: { id: `drafts.${draftId}`, set: { awaitingEdit: true } } }]);
       await tgApi("sendMessage", {
