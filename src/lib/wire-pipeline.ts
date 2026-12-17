@@ -1,3 +1,11 @@
+
+function extractOgImage(html: string, baseUrl: string): string | null {
+  const m1 = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1];
+  const m2 = html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i)?.[1];
+  const raw = (m1 || m2 || "").trim();
+  if (!raw || /getty|reuters|afp|shutterstock|alamy|apimages/i.test(raw)) return null;
+  try { return new URL(raw, baseUrl).href; } catch { return null; }
+}
 import Parser from "rss-parser";
 
 const parser = new Parser({
@@ -151,6 +159,8 @@ function extractVerifiedPressPhoto(html = "", baseUrl = "") {
       return { imageUrl: resolvedUrl, imageCredit: "Photo: Source Publication" };
     } catch {}
   }
+  const ogFallback = extractOgImage(html, baseUrl);
+  if (ogFallback) return { imageUrl: ogFallback, imageCredit: "Photo: Source Publication" };
   return null;
 }
 
@@ -218,7 +228,7 @@ export async function runCrawlAndSendDraft() {
 
     const factSheet = await callLlmJson(
       [
-        { role: "system", content: "Extract hard facts, dates, figures, actors, and quotes. Reject routine sports match results, celebrity gossip, lifestyle, or off-region news by returning {\"skip\": true}." },
+        { role: "system", content: "Extract hard facts, dates, figures, actors, and quotes. Reject routine sports contracts, coaching updates, match results, celebrity gossip, lifestyle, or off-region news by returning {\"skip\": true}." },
         { role: "user", content: `SOURCE [${lead.outlet}]: ${lead.title}\n${text}\n\nReturn JSON: {"skip": false, "actors": [], "numbers": [], "verifiedFacts": [], "quotes": [], "nextMilestone": ""}` },
       ],
       "fast"
@@ -253,12 +263,12 @@ export async function runCrawlAndSendDraft() {
     const id = `wire-${Date.now()}`;
 
     const doc = {
-      _id: id,
+      _id: `drafts.${id}`,
       _type: "dispatch",
       headline: draftJson.headline,
       slug: { _type: "slug", current: draftJson.slug },
       subheadline: draftJson.subheadline,
-      dateline: draftJson.dateline,
+      dateline: (!(draftJson.dateline) || /not provided|unknown|n\/a/i.test(String(draftJson.dateline))) ? "DUSHANBE" : String(draftJson.dateline).toUpperCase(),
       regionSlug: draftJson.regionSlug,
       regionLabel: draftJson.regionLabel,
       region: { _type: "reference", _ref: `region-${draftJson.regionSlug}` },
@@ -278,13 +288,12 @@ export async function runCrawlAndSendDraft() {
       
     };
 
+    const totalBodyChars = (doc.body || []).join(" ").length;
+    if (totalBodyChars < 350) {
+      console.log("Skipping thin dispatch (< 350 chars):", doc.headline);
+      continue;
+    }
     await sanityMutate([{ createOrReplace: doc }]);
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.silkroadwire.com";
-    await fetch(`${siteUrl}/api/revalidate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
-      body: JSON.stringify({ tag: "articles" }),
-    }).catch(() => {});
     await sendDraftCardToTelegram(id, doc);
     return { status: "sent", id, headline: doc.headline };
   }
@@ -295,7 +304,7 @@ export async function runCrawlAndSendDraft() {
 export async function sendDraftCardToTelegram(id: string, doc: any) {
   const chatId = process.env.TELEGRAM_CHAT_ID!;
   const previewText = [
-    `🚀 AUTO-PUBLISHED LIVE: https://www.silkroadwire.com/news/${doc.slug?.current || ""}`,
+    `📝 DRAFT READY`,
     `📍 ${doc.dateline} | ${doc.topicLabel}`,
     `🖼️ Photo: ${doc.imageUrl ? `${doc.imageCredit}\n${doc.imageUrl}` : "Text-only wire card"}`,
     ``,
