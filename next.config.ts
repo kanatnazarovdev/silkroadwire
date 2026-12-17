@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   trailingSlash: false,
   images: {
-  remotePatterns: [
+    remotePatterns: [
       { protocol: "https", hostname: "silkroadwire.com", pathname: "/**" },
       { protocol: "https", hostname: "*.silkroadwire.com", pathname: "/**" },
       { protocol: "https", hostname: "cdn.sanity.io", pathname: "/**" },
@@ -30,10 +30,7 @@ const nextConfig: NextConfig = {
     ],
   },
   async redirects() {
-    return [
-      { source: "/favicon.ico", destination: "/icon.svg", permanent: true },
-      { source: "/icon.png", destination: "/icon.svg", permanent: true },
-    ];
+    return [];
   },
   async headers() {
     return [
@@ -47,8 +44,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
-      {
-        source: "/icon.svg",
+     {
+        source: "/swIcon.svg",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
