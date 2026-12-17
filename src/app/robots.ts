@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://mycentralasia.com/sitemap.xml",
+    sitemap: "https://silkroadwire.com/sitemap.xml",
   };
 }
