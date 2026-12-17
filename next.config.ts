@@ -5,7 +5,7 @@ const cspHeader = `
     default-src 'self';
     script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.sanity.io;
     style-src 'self' 'unsafe-inline';
-    img-src 'self' blob: data: https://silkroadwire.com https://*.silkroadwire.com https://cdn.sanity.io https://images.unsplash.com https://*.unsplash.com https://*.vercel.app;
+    img-src 'self' blob: data: https:;
     media-src 'self' blob: data:;
     font-src 'self' data:;
     connect-src 'self' https://*.api.sanity.io https://cdn.sanity.io;
@@ -19,13 +19,14 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   trailingSlash: false,
   images: {
-    remotePatterns: [
+  remotePatterns: [
       { protocol: "https", hostname: "silkroadwire.com", pathname: "/**" },
       { protocol: "https", hostname: "*.silkroadwire.com", pathname: "/**" },
       { protocol: "https", hostname: "cdn.sanity.io", pathname: "/**" },
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
       { protocol: "https", hostname: "*.unsplash.com", pathname: "/**" },
       { protocol: "https", hostname: "*.vercel.app", pathname: "/**" },
+      { protocol: "https", hostname: "**", pathname: "/**" },
     ],
   },
   async redirects() {
