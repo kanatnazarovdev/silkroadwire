@@ -356,6 +356,10 @@ export async function handleTelegramWebhookUpdate(u: any) {
 
     const draft = await sanityQuery<any>(`*[_id == "${draftId}" || _id == "drafts.${draftId}"][0]`);
     if (!draft) {
+      await tgApi("sendMessage", {
+        chat_id: chatId,
+        text: `⚠️ Draft "${draftId}" not found in Sanity (check SANITY_API_WRITE_TOKEN).`,
+      });
       await tgApi("editMessageReplyMarkup", { chat_id: chatId, message_id: msgId, reply_markup: { inline_keyboard: [] } });
       return;
     }
