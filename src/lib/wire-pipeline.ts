@@ -144,6 +144,13 @@ function extractVerifiedPressPhoto(html = "", baseUrl = "") {
       return { imageUrl: resolvedUrl, imageCredit: creditMatch ? `Photo: ${creditMatch[1].trim()}` : `Photo: ${cap.slice(0, 70)}` };
     } catch {}
   }
+  const ogMatch = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1];
+  if (ogMatch && !blocked.some((rx) => rx.test(ogMatch))) {
+    try {
+      const resolvedUrl = new URL(ogMatch.trim(), baseUrl).href;
+      return { imageUrl: resolvedUrl, imageCredit: "Photo: Source Publication" };
+    } catch {}
+  }
   return null;
 }
 
@@ -246,7 +253,7 @@ export async function runCrawlAndSendDraft() {
     const id = `wire-${Date.now()}`;
 
     const doc = {
-      _id: `drafts.${id}`,
+      _id: id,
       _type: "dispatch",
       headline: draftJson.headline,
       slug: { _type: "slug", current: draftJson.slug },
@@ -268,10 +275,16 @@ export async function runCrawlAndSendDraft() {
       regionalImpact: draftJson.regionalImpact || "",
       body: draftJson.body || [],
       sources: [{ _key: "src-0", outlet: lead.outlet, title: lead.title, url: lead.link, regionBias: lead.bias }],
-      awaitingEdit: false,
+      
     };
 
     await sanityMutate([{ createOrReplace: doc }]);
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.silkroadwire.com";
+    await fetch(`${siteUrl}/api/revalidate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
+      body: JSON.stringify({ tag: "articles" }),
+    }).catch(() => {});
     await sendDraftCardToTelegram(id, doc);
     return { status: "sent", id, headline: doc.headline };
   }
@@ -282,7 +295,7 @@ export async function runCrawlAndSendDraft() {
 export async function sendDraftCardToTelegram(id: string, doc: any) {
   const chatId = process.env.TELEGRAM_CHAT_ID!;
   const previewText = [
-    `📝 DRAFT READY`,
+    `🚀 AUTO-PUBLISHED LIVE: https://www.silkroadwire.com/news/${doc.slug?.current || ""}`,
     `📍 ${doc.dateline} | ${doc.topicLabel}`,
     `🖼️ Photo: ${doc.imageUrl ? `${doc.imageCredit}\n${doc.imageUrl}` : "Text-only wire card"}`,
     ``,
@@ -332,7 +345,7 @@ export async function handleTelegramWebhookUpdate(u: any) {
       text: action === "approve" ? "Publishing..." : action === "edit" ? "Reply below" : "Deleting...",
     });
 
-    const draft = await sanityQuery<any>(`*[_id == "drafts.${draftId}"][0]`);
+    const draft = await sanityQuery<any>(`*[_id == "${draftId}" || _id == "drafts.${draftId}"][0]`);
     if (!draft) {
       await tgApi("editMessageReplyMarkup", { chat_id: chatId, message_id: msgId, reply_markup: { inline_keyboard: [] } });
       return;
@@ -365,7 +378,7 @@ export async function handleTelegramWebhookUpdate(u: any) {
       });
     } else if (action === "reject") {
       // Keep a minimal tombstone or delete draft; delete message immediately in Telegram
-      await sanityMutate([{ delete: { id: `drafts.${draftId}` } }]);
+      await sanityMutate([{ delete: { id: draft._id } }]);
       await tgApi("deleteMessage", { chat_id: chatId, message_id: msgId });
     }
     return;
