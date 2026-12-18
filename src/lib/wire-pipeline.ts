@@ -136,7 +136,7 @@ export async function downloadTelegramPhotoToSanity(fileId: string): Promise<str
   return mirrorToSanityCdn(`https://api.telegram.org/file/bot${token}/${filePath}`);
 }
 
-function extractVerifiedPressPhoto(html = "", baseUrl = "") {
+function extractVerifiedPressPhoto(html = "", baseUrl = "", outlet = "") {
   const safePr = [/press\s*service/i, /akorda/i, /president\.uz/i, /gov\.kz/i, /ministry/i, /silkroad\s+innovation\s+hub/i, /astana\s+hub/i, /ufc|tko\s+group/i, /ebrd|asian\s+development\s+bank|world\s+bank/i];
   const blocked = [/reuters/i, /getty/i, /afp/i, /associated\s+press|\bap\b/i, /tass|ria\s+novosti|sputnik/i, /kazinform/i, /shutterstock|alamy|istock|epa/i];
 
@@ -152,15 +152,17 @@ function extractVerifiedPressPhoto(html = "", baseUrl = "") {
       return { imageUrl: resolvedUrl, imageCredit: creditMatch ? `Photo: ${creditMatch[1].trim()}` : `Photo: ${cap.slice(0, 70)}` };
     } catch {}
   }
-  const ogMatch = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1];
+  const ogMatch =
+    html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i)?.[1];
   if (ogMatch && !blocked.some((rx) => rx.test(ogMatch))) {
     try {
       const resolvedUrl = new URL(ogMatch.trim(), baseUrl).href;
-      return { imageUrl: resolvedUrl, imageCredit: "Photo: Source Publication" };
+      return { imageUrl: resolvedUrl, imageCredit: outlet ? `Photo: ${outlet}` : "Photo: Official Press Service" };
     } catch {}
   }
   const ogFallback = extractOgImage(html, baseUrl);
-  if (ogFallback) return { imageUrl: ogFallback, imageCredit: "Photo: Source Publication" };
+  if (ogFallback) return { imageUrl: ogFallback, imageCredit: outlet ? `Photo: ${outlet}` : "Photo: Official Press Service" };
   return null;
 }
 
@@ -228,7 +230,7 @@ export async function runCrawlAndSendDraft() {
       const res = await fetch(lead.link, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(7000) });
       if (res.ok) {
         const html = await res.text();
-        prPhoto = extractVerifiedPressPhoto(html, res.url || lead.link);
+        prPhoto = extractVerifiedPressPhoto(html, res.url || lead.link, lead.outlet);
         const paras = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => stripHtml(m[1])).filter((t) => t.length > 50);
         if (paras.join("\n\n").length > text.length) text = paras.join("\n\n").slice(0, 4000);
       }
