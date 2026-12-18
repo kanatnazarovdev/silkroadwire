@@ -274,8 +274,9 @@ export async function runCrawlAndSendDraft() {
       );
       draftJson = { ...draftJson, ...cleaned };
     }
-
+    console.log("[PHOTO] Extracted:", prPhoto?.imageUrl || "NONE", "from:", lead.link);
     const hostedPhoto = prPhoto ? await mirrorToSanityCdn(prPhoto.imageUrl) : null;
+    console.log("[PHOTO] Mirrored to Sanity:", hostedPhoto || "FAILED");
     const id = `wire-${Date.now()}`;
 
     const doc = {
