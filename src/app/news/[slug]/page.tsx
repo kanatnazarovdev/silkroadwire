@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { NewsArticle } from "@/lib/constants";
 import { getAllArticles, getArticleBySlug } from "@/lib/sanity";
 import ShareButton from "@/components/news/ShareButton";
+import { getMcaPosts, pickRandomMcaData } from "@/lib/mycentralasia";
+import MyCentralAsiaPromo from "@/components/news/MyCentralAsiaPromo";
 
 export const dynamicParams = true;
 
@@ -27,6 +29,13 @@ export default async function NewsArticlePage({
   if (!article) {
     notFound();
   }
+
+  const mcaPosts = await getMcaPosts();
+  const { items: mcaItems, ctaLabel: mcaCta } = pickRandomMcaData(
+    mcaPosts,
+    article.slug,
+    3
+  );
 
   return (
     <main className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A] pb-20">
@@ -177,6 +186,9 @@ export default async function NewsArticlePage({
                 )}
               </div>
             )}
+
+            {/* Randomized My Central Asia Promo Slider */}
+            <MyCentralAsiaPromo items={mcaItems} ctaLabel={mcaCta} />
           </div>
 
           {/* RIGHT 4 COLUMNS: Sources, Desk Links & Newsletter */}

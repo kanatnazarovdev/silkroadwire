@@ -13,30 +13,6 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A]">
-      {/* 1. Breaking News Ticker */}
-      {breaking.length > 0 && (
-        <div className="bg-[#0A0A0A] text-white border-b border-neutral-800">
-          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-2 flex items-center gap-3 text-xs">
-            <span className="bg-[#DC2626] text-white font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] px-2 py-0.5 shrink-0">
-              BREAKING
-            </span>
-            <div className="truncate flex items-center gap-6">
-              {breaking.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/news/${item.slug}`}
-                  className="hover:underline truncate font-medium"
-                >
-                  <strong className="text-neutral-400 me-1.5 font-mono">{item.dateline}:</strong>
-                  {item.headline}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Clean 2-Column Newsroom Grid */}
       <section className="border-b border-neutral-300">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* LEFT SIDEBAR (4 cols): Chronological Latest News */}
