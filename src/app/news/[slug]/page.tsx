@@ -2,9 +2,10 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Share2, Bookmark } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { NewsArticle } from "@/lib/constants";
 import { getAllArticles, getArticleBySlug } from "@/lib/sanity";
+import ShareButton from "@/components/news/ShareButton";
 
 export const dynamicParams = true;
 
@@ -29,76 +30,72 @@ export default async function NewsArticlePage({
 
   return (
     <main className="min-h-screen bg-[#FFFFFF] text-[#0A0A0A] pb-20">
-      {/* Top Category & Breadcrumb Bar */}
+      {/* Top Category & Breadcrumb Bar (single-line, no collision on mobile) */}
       <div className="border-b border-neutral-200 bg-[#F9F7F1]">
-        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 py-3 flex items-center justify-between text-xs">
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 h-10 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-neutral-600 hover:text-[#0A0A0A] transition-colors"
+            className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-neutral-700 hover:text-[#0A0A0A] transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Front Page</span>
+            <span className="sm:hidden">Wire</span>
+            <span className="hidden sm:inline">Back to Front Page</span>
           </Link>
 
-          <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[#26619C]">
-            <Link href={`/topic/${article.topicSlug}`} className="hover:underline">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-1.5 font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#26619C] whitespace-nowrap overflow-hidden"
+          >
+            <Link
+              href={`/topic/${article.topicSlug}`}
+              className="hover:underline shrink-0"
+            >
               {article.topicLabel}
             </Link>
-            <span className="text-neutral-300">/</span>
-            <Link href={`/region/${article.regionSlug}`} className="hover:underline">
+            <span className="text-neutral-300 shrink-0">/</span>
+            <Link
+              href={`/region/${article.regionSlug}`}
+              className="hover:underline truncate"
+            >
               {article.regionLabel}
             </Link>
-          </div>
+          </nav>
         </div>
       </div>
 
       {/* Main Article Container */}
-      <article className="mx-auto max-w-[1140px] px-4 sm:px-6 pt-8 sm:pt-12">
+      <article className="mx-auto max-w-[1140px] px-4 sm:px-6 pt-5 sm:pt-12">
         {/* Headline Header Block */}
-        <header className="max-w-4xl mb-8">
-          <div className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#26619C] mb-3">
+        <header className="max-w-4xl mb-6 sm:mb-8">
+          <div className="font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.16em] text-[#26619C] mb-2.5">
             {article.topicLabel}
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#0A0A0A] mb-4">
+          <h1 className="text-[28px] sm:text-5xl font-extrabold tracking-tight leading-[1.12] sm:leading-[1.08] text-[#0A0A0A] mb-3 sm:mb-4">
             {article.headline}
           </h1>
 
           {article.subheadline && (
-            <p className="text-lg sm:text-xl text-neutral-600 leading-snug font-normal mb-6">
+            <p className="text-[16px] sm:text-xl text-neutral-600 leading-snug font-normal mb-5 sm:mb-6">
               {article.subheadline}
             </p>
           )}
 
-          {/* Bloomberg-Style Byline & Timestamp Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-y border-neutral-200 py-3.5 text-xs">
-            <div className="space-y-0.5">
-              <div className="font-bold text-[#0A0A0A]">
+          {/* Bloomberg-Style Single-Row Byline & Share Bar */}
+          <div className="flex items-center justify-between gap-3 border-y border-neutral-200 py-3">
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-xs font-bold text-[#0A0A0A] truncate">
                 By The Silk Road Wire Bureau
               </div>
-              <div className="font-mono text-[11px] text-neutral-500">
+              <div className="font-mono text-[10px] sm:text-[11px] text-neutral-500 truncate">
                 {article.publishedAt} • {article.readTime}
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Save Article"
-                className="inline-flex items-center gap-1.5 border border-neutral-300 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-neutral-700 hover:border-[#0A0A0A] hover:text-[#0A0A0A] transition-colors"
-              >
-                <Bookmark className="h-3.5 w-3.5" />
-                <span>Save</span>
-              </button>
-              <button
-                type="button"
-                aria-label="Share Article"
-                className="inline-flex items-center gap-1.5 border border-neutral-300 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-neutral-700 hover:border-[#0A0A0A] hover:text-[#0A0A0A] transition-colors"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span>Share</span>
-              </button>
-            </div>
+            <ShareButton
+              title={article.headline}
+              text={article.subheadline || article.headline}
+            />
           </div>
         </header>
 
@@ -107,17 +104,20 @@ export default async function NewsArticlePage({
           {/* LEFT 8 COLUMNS: Lead Image, Takeaways, Article Prose */}
           <div className="lg:col-span-8">
             {article.imageUrl && (
-              <figure className="mb-8">
-                <img referrerPolicy="no-referrer"
+              <figure className="-mx-4 sm:mx-0 mb-6 sm:mb-8">
+                <img
+                  referrerPolicy="no-referrer"
                   src={article.imageUrl}
                   alt={article.headline}
-                  className="w-full max-h-[460px] object-cover border border-neutral-200"
+                  className="w-full max-h-[460px] object-cover border-y sm:border border-neutral-200"
                 />
                 {(article.imageCaption || article.imageCredit) && (
-                  <figcaption className="mt-2 font-mono text-[11px] text-neutral-500 leading-relaxed">
+                  <figcaption className="mt-2 px-4 sm:px-0 font-mono text-[10px] sm:text-[11px] text-neutral-500 leading-relaxed">
                     {article.imageCaption}{" "}
                     {article.imageCredit && (
-                      <span className="text-neutral-400">• {article.imageCredit}</span>
+                      <span className="text-neutral-400">
+                        • {article.imageCredit}
+                      </span>
                     )}
                   </figcaption>
                 )}
@@ -126,11 +126,11 @@ export default async function NewsArticlePage({
 
             {/* Bloomberg "In This Article / Key Takeaways" Box */}
             {article.keyFacts && article.keyFacts.length > 0 && (
-              <div className="bg-[#F9F7F1] border-t-2 border-[#0A0A0A] p-5 sm:p-6 mb-8">
-                <h2 className="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-3">
+              <div className="bg-[#F9F7F1] border-t-2 border-[#0A0A0A] p-4 sm:p-6 mb-6 sm:mb-8">
+                <h2 className="font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-2.5 sm:mb-3">
                   Key Takeaways
                 </h2>
-                <ul className="space-y-2.5 text-[15px] text-neutral-900 list-disc ps-5 leading-relaxed">
+                <ul className="space-y-2 text-[14px] sm:text-[15px] text-neutral-900 list-disc ps-5 leading-relaxed">
                   {article.keyFacts.map((fact, idx) => (
                     <li key={idx}>{fact}</li>
                   ))}
@@ -139,7 +139,7 @@ export default async function NewsArticlePage({
             )}
 
             {/* Article Body Copy */}
-            <div className="space-y-5 text-[17px] leading-[1.75] text-neutral-900">
+            <div className="space-y-4 sm:space-y-5 text-[16px] sm:text-[17px] leading-[1.72] sm:leading-[1.75] text-neutral-900">
               {(article.body || []).map((paragraph, idx) => (
                 <p key={idx}>
                   {idx === 0 && (
@@ -154,7 +154,7 @@ export default async function NewsArticlePage({
 
             {/* Strategic Takeaway Callout */}
             {(article.globalSignal || article.regionalImpact) && (
-              <div className="mt-10 border-t-2 border-[#26619C] bg-[#F9F7F1] p-6 space-y-4">
+              <div className="mt-8 sm:mt-10 border-t-2 border-[#26619C] bg-[#F9F7F1] p-5 sm:p-6 space-y-4">
                 {article.globalSignal && (
                   <div>
                     <h3 className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0A0A0A] mb-1">

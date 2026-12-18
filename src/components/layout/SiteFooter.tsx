@@ -22,16 +22,16 @@ const INTELLIGENCE_SECTIONS = [
 ];
 
 const SOCIAL_CHANNELS = [
-  {
-    name: "X (Twitter)",
-    handle: "@silkroadwire",
-    href: "https://x.com/silkroadwire",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
-        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-      </svg>
-    ),
-  },
+  // {
+  //   name: "X (Twitter)",
+  //   handle: "@silkroadwire",
+  //   href: "https://x.com/silkroadwire",
+  //   icon: (
+  //     <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5">
+  //       <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  //     </svg>
+  //   ),
+  // },
   {
     name: "Instagram",
     handle: "@silkroadwire",
@@ -44,40 +44,40 @@ const SOCIAL_CHANNELS = [
       </svg>
     ),
   },
-  {
-    name: "Threads",
-    handle: "@silkroadwire",
-    href: "https://www.threads.net/@silkroadwire",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-        <path d="M19 12a7 7 0 1 0-7 7c4.5 0 7.5-2.5 7.5-6.5 0-3-2-5-4.8-5-2.5 0-4.2 1.7-4.2 4 0 2 1.3 3.3 3.2 3.3 1.7 0 2.8-1 3-2.6" />
-        <path d="M15.7 11.8c.2 2.1 1.4 3.2 2.8 3.2" />
-      </svg>
-    ),
-  },
-  {
-    name: "YouTube",
-    handle: "@silkroadwire",
-    href: "https://www.youtube.com/@silkroadwire",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-        <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
-        <path d="m10 15 5-3-5-3z" />
-      </svg>
-    ),
-  },
-  {
-    name: "LinkedIn",
-    handle: "The Silk Road Wire",
-    href: "https://www.linkedin.com/company/silk-road-wire/",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-        <rect width="4" height="12" x="2" y="9" />
-        <circle cx="4" cy="4" r="2" />
-      </svg>
-    ),
-  },
+  // {
+  //   name: "Threads",
+  //   handle: "@silkroadwire",
+  //   href: "https://www.threads.net/@silkroadwire",
+  //   icon: (
+  //     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+  //       <path d="M19 12a7 7 0 1 0-7 7c4.5 0 7.5-2.5 7.5-6.5 0-3-2-5-4.8-5-2.5 0-4.2 1.7-4.2 4 0 2 1.3 3.3 3.2 3.3 1.7 0 2.8-1 3-2.6" />
+  //       <path d="M15.7 11.8c.2 2.1 1.4 3.2 2.8 3.2" />
+  //     </svg>
+  //   ),
+  // },
+  // {
+  //   name: "YouTube",
+  //   handle: "@silkroadwire",
+  //   href: "https://www.youtube.com/@silkroadwire",
+  //   icon: (
+  //     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+  //       <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+  //       <path d="m10 15 5-3-5-3z" />
+  //     </svg>
+  //   ),
+  // },
+  // {
+  //   name: "LinkedIn",
+  //   handle: "The Silk Road Wire",
+  //   href: "https://www.linkedin.com/company/silk-road-wire/",
+  //   icon: (
+  //     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+  //       <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+  //       <rect width="4" height="12" x="2" y="9" />
+  //       <circle cx="4" cy="4" r="2" />
+  //     </svg>
+  //   ),
+  // },
 ];
 
 export default function SiteFooter() {
