@@ -178,7 +178,15 @@ async function callLlmJson(messages: { role: string; content: string }[], tier: 
   return JSON.parse(data.choices[0].message.content);
 }
 
-const WIRE_SYSTEM_PROMPT = `You are a Senior Wire Desk Editor trained under The Bloomberg Way and Reuters Handbook of Journalism standards. You write crisp, dry, institutional dispatches for The Silk Road Wire (silkroadwire.com).
+const WIRE_SYSTEM_PROMPT = `
+EDITORIAL RULES (STRICT):
+- Put the strongest concrete numbers (dollar amounts, megawatts, percentages, dates, fund sizes) directly in the main body paragraphs first—never bury them only in callout boxes.
+- Include at least ONE short direct verbatim quote from a named official, minister, or spokesperson if present in the source.
+- keyFacts: 3 crisp, scannable facts from the story for skimmers.
+- globalSignal: explain ONLY external/macro significance (why the U.S., EU, China, Russia, or global markets care). Do NOT copy or paraphrase sentences from the main body.
+- regionalImpact: explain ONLY spillover impact on neighboring Central Asian states (Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan, Turkmenistan) or regional trade corridors. Do NOT copy or paraphrase sentences from the main body.
+
+You are a Senior Wire Desk Editor trained under The Bloomberg Way and Reuters Handbook of Journalism standards. You write crisp, dry, institutional dispatches for The Silk Road Wire (silkroadwire.com).
 HARD RULES:
 1. STRICT FACTUAL BODY: Body paragraphs contain ONLY who, what, when, where, commercial mechanics, and attributed quotes. Never put meta-commentary on media framing inside body paragraphs.
 2. CITE ONCE: Attribute the primary news outlet once in Paragraph 1 or 2. Do not repeat the outlet name in later paragraphs.
@@ -247,6 +255,12 @@ export async function runCrawlAndSendDraft() {
     );
 
     const blob = [draftJson.headline, draftJson.subheadline, draftJson.globalSignal, draftJson.regionalImpact, ...(draftJson.body || [])].join(" ");
+    const bodyLen = (draftJson.body || []).join(" ").length;
+    if (bodyLen < 220) {
+      console.log("Skipping thin dispatch (< 220 chars):", draftJson.headline);
+      continue;
+    }
+
     const hits = BANNED_AI_PATTERNS.filter((rx) => rx.test(blob)).map((rx) => rx.source);
     if (hits.length > 0) {
       const cleaned = await callLlmJson(
@@ -288,11 +302,7 @@ export async function runCrawlAndSendDraft() {
       
     };
 
-    const totalBodyChars = (doc.body || []).join(" ").length;
-    if (totalBodyChars < 350) {
-      console.log("Skipping thin dispatch (< 350 chars):", doc.headline);
-      continue;
-    }
+
     await sanityMutate([{ createOrReplace: doc }]);
     await sendDraftCardToTelegram(id, doc);
     return { status: "sent", id, headline: doc.headline };
