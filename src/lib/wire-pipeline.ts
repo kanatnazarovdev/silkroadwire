@@ -150,7 +150,7 @@ function extractVerifiedPressPhoto(html = "", baseUrl = "", outlet = "") {
       const resolvedUrl = new URL(imgMatch[1].trim(), baseUrl).href;
       const creditMatch = cap.match(/(?:Photo|Image|Credit)\s*:\s*([^.|\n]+)/i);
       return { imageUrl: resolvedUrl, imageCredit: creditMatch ? `Photo: ${creditMatch[1].trim()}` : `Photo: ${cap.slice(0, 70)}` };
-    } catch {}
+    } catch { }
   }
   const ogMatch =
     html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
@@ -159,7 +159,7 @@ function extractVerifiedPressPhoto(html = "", baseUrl = "", outlet = "") {
     try {
       const resolvedUrl = new URL(ogMatch.trim(), baseUrl).href;
       return { imageUrl: resolvedUrl, imageCredit: outlet ? `Photo: ${outlet}` : "Photo: Official Press Service" };
-    } catch {}
+    } catch { }
   }
   const ogFallback = extractOgImage(html, baseUrl);
   if (ogFallback) return { imageUrl: ogFallback, imageCredit: outlet ? `Photo: ${outlet}` : "Photo: Official Press Service" };
@@ -217,7 +217,7 @@ export async function runCrawlAndSendDraft() {
           if (feed.tier === "global" && !eurasiaRx.test(`${title} ${snippet}`)) continue;
           candidates.push({ outlet: feed.outlet, bias: feed.bias, tier: feed.tier, title, link, pubDate: item.pubDate || new Date().toISOString(), snippet });
         }
-      } catch {}
+      } catch { }
     })
   );
 
@@ -234,7 +234,7 @@ export async function runCrawlAndSendDraft() {
         const paras = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => stripHtml(m[1])).filter((t) => t.length > 50);
         if (paras.join("\n\n").length > text.length) text = paras.join("\n\n").slice(0, 4000);
       }
-    } catch {}
+    } catch { }
 
     const factSheet = await callLlmJson(
       [
@@ -301,7 +301,7 @@ export async function runCrawlAndSendDraft() {
       regionalImpact: draftJson.regionalImpact || "",
       body: draftJson.body || [],
       sources: [{ _key: "src-0", outlet: lead.outlet, title: lead.title, url: lead.link, regionBias: lead.bias }],
-      
+
     };
 
 
@@ -390,7 +390,7 @@ export async function handleTelegramWebhookUpdate(u: any) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
           body: JSON.stringify({ tag: "articles" }),
-        }).catch(() => {});
+        }).catch(() => { });
 
         await tgApi("sendMessage", {
           chat_id: chatId,
@@ -400,7 +400,7 @@ export async function handleTelegramWebhookUpdate(u: any) {
         await tgApi("sendMessage", {
           chat_id: chatId,
           text: `❌ Publish failed: ${err?.message || String(err)}`,
-        }).catch(() => {});
+        }).catch(() => { });
       }
     } else if (action === "edit") {
       await sanityMutate([{ patch: { id: `drafts.${draftId}`, set: { awaitingEdit: true } } }]);
@@ -455,7 +455,17 @@ export async function handleTelegramWebhookUpdate(u: any) {
         ],
         "writer"
       );
-      updated = { ...updated, ...revised, awaitingEdit: false };
+      updated = {
+        ...updated,
+        ...revised,
+        dateline:
+          !revised.dateline ||
+            /not\s+(?:provided|specified|disclosed|given)|unknown|n\/a|unspecified/i.test(
+              String(revised.dateline)
+            )
+            ? String(revised.regionLabel || updated.regionLabel || "CENTRAL ASIA").toUpperCase()
+            : String(revised.dateline).toUpperCase(),
+      };
     }
     await sanityMutate([{ createOrReplace: updated }]);
     await sendDraftCardToTelegram(id, updated);
