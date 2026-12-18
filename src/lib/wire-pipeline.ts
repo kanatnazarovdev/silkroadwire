@@ -284,7 +284,7 @@ export async function runCrawlAndSendDraft() {
       headline: draftJson.headline,
       slug: { _type: "slug", current: draftJson.slug },
       subheadline: draftJson.subheadline,
-      dateline: (!(draftJson.dateline) || /not provided|unknown|n\/a/i.test(String(draftJson.dateline))) ? "DUSHANBE" : String(draftJson.dateline).toUpperCase(),
+      dateline: (!(draftJson.dateline) || /not\s+(?:provided|specified|disclosed|given)|unknown|n\/a|unspecified/i.test(String(draftJson.dateline))) ? String(draftJson.regionLabel || "CENTRAL ASIA").toUpperCase() : String(draftJson.dateline).toUpperCase(),
       regionSlug: draftJson.regionSlug,
       regionLabel: draftJson.regionLabel,
       region: { _type: "reference", _ref: `region-${draftJson.regionSlug}` },
