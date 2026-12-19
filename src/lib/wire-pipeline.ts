@@ -135,10 +135,18 @@ export async function mirrorToSanityCdn(imageUrl: string): Promise<string | null
       console.log("[PHOTO] Mirror download failed:", imgRes.status, imageUrl);
       return null;
     }
-    const contentType = imgRes.headers.get("content-type") || "image/jpeg";
-    if (!contentType.startsWith("image/")) {
-      console.log("[PHOTO] Mirror invalid content-type:", contentType, imageUrl);
-      return null;
+    let contentType = imgRes.headers.get("content-type") || "image/jpeg";
+    if (contentType === "application/octet-stream" || !contentType.startsWith("image/")) {
+      if (/\.(jpe?g|png|webp)(\?|$)/i.test(imageUrl) || imageUrl.includes("api.telegram.org/file/")) {
+        contentType = imageUrl.toLowerCase().endsWith(".png")
+          ? "image/png"
+          : imageUrl.toLowerCase().endsWith(".webp")
+          ? "image/webp"
+          : "image/jpeg";
+      } else {
+        console.log("[PHOTO] Mirror invalid content-type:", contentType, imageUrl);
+        return null;
+      }
     }
     const buffer = Buffer.from(await imgRes.arrayBuffer());
     if (buffer.byteLength < 12000) {
