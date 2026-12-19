@@ -1,12 +1,16 @@
+import Parser from "rss-parser";
 
 function extractOgImage(html: string, baseUrl: string): string | null {
   const m1 = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1];
   const m2 = html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i)?.[1];
   const raw = (m1 || m2 || "").trim();
   if (!raw || /getty|reuters|afp|shutterstock|alamy|apimages/i.test(raw)) return null;
-  try { return new URL(raw, baseUrl).href; } catch { return null; }
+  try {
+    return new URL(raw, baseUrl).href;
+  } catch {
+    return null;
+  }
 }
-import Parser from "rss-parser";
 
 const parser = new Parser({
   timeout: 12000,
@@ -14,6 +18,7 @@ const parser = new Parser({
     item: [
       ["media:content", "mediaContent", { keepArray: true }],
       ["media:thumbnail", "mediaThumbnail"],
+      ["content:encoded", "contentEncoded"],
     ],
   },
   headers: {
@@ -49,6 +54,13 @@ const SANITY_PROJECT_ID = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "im5m0k26
 const SANITY_DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
 const SANITY_API_VER = "v2026-03-24";
 
+const BROWSER_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "en-US,en;q=0.9",
+};
+
 function stripHtml(str = "") {
   return str.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 }
@@ -58,6 +70,13 @@ function formatEstTimestamp(dateInput?: string) {
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const est = new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" }));
   return `${months[est.getMonth()]} ${String(est.getDate()).padStart(2, "0")}, ${est.getFullYear()} • ${String(est.getHours()).padStart(2, "0")}:${String(est.getMinutes()).padStart(2, "0")} EST`;
+}
+
+function normalizeDateline(rawDateline: unknown, regionLabel: unknown) {
+  const val = String(rawDateline || "").trim();
+  const isMissing =
+    !val || /not\s+(?:provided|specified|disclosed|given)|unknown|n\/a|unspecified/i.test(val);
+  return (isMissing ? String(regionLabel || "CENTRAL ASIA") : val).toUpperCase();
 }
 
 export async function tgApi(method: string, payload: Record<string, unknown>) {
@@ -100,17 +119,32 @@ export async function mirrorToSanityCdn(imageUrl: string): Promise<string | null
   if (!imageUrl) return null;
   if (imageUrl.includes("cdn.sanity.io")) return imageUrl;
   const token = process.env.SANITY_API_WRITE_TOKEN;
-  if (!token) return null;
+  if (!token) {
+    console.log("[PHOTO] Mirror skipped: Missing SANITY_API_WRITE_TOKEN");
+    return null;
+  }
   try {
     const imgRes = await fetch(imageUrl, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; TheSilkRoadWire/1.0)" },
+      headers: {
+        "User-Agent": BROWSER_HEADERS["User-Agent"],
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+      },
       signal: AbortSignal.timeout(9000),
     });
-    if (!imgRes.ok) return null;
+    if (!imgRes.ok) {
+      console.log("[PHOTO] Mirror download failed:", imgRes.status, imageUrl);
+      return null;
+    }
     const contentType = imgRes.headers.get("content-type") || "image/jpeg";
-    if (!contentType.startsWith("image/")) return null;
+    if (!contentType.startsWith("image/")) {
+      console.log("[PHOTO] Mirror invalid content-type:", contentType, imageUrl);
+      return null;
+    }
     const buffer = Buffer.from(await imgRes.arrayBuffer());
-    if (buffer.byteLength < 18000) return null;
+    if (buffer.byteLength < 12000) {
+      console.log("[PHOTO] Mirror image too small:", buffer.byteLength, imageUrl);
+      return null;
+    }
 
     const upRes = await fetch(
       `https://${SANITY_PROJECT_ID}.api.sanity.io/${SANITY_API_VER}/assets/images/${SANITY_DATASET}`,
@@ -120,10 +154,14 @@ export async function mirrorToSanityCdn(imageUrl: string): Promise<string | null
         body: buffer,
       }
     );
-    if (!upRes.ok) return null;
+    if (!upRes.ok) {
+      console.log("[PHOTO] Mirror Sanity upload failed:", upRes.status, await upRes.text());
+      return null;
+    }
     const data = await upRes.json();
     return data?.document?.url || null;
-  } catch {
+  } catch (err: any) {
+    console.log("[PHOTO] Mirror error:", err?.message || err, imageUrl);
     return null;
   }
 }
@@ -150,7 +188,7 @@ function extractVerifiedPressPhoto(html = "", baseUrl = "", outlet = "") {
       const resolvedUrl = new URL(imgMatch[1].trim(), baseUrl).href;
       const creditMatch = cap.match(/(?:Photo|Image|Credit)\s*:\s*([^.|\n]+)/i);
       return { imageUrl: resolvedUrl, imageCredit: creditMatch ? `Photo: ${creditMatch[1].trim()}` : `Photo: ${cap.slice(0, 70)}` };
-    } catch { }
+    } catch {}
   }
   const ogMatch =
     html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
@@ -159,7 +197,7 @@ function extractVerifiedPressPhoto(html = "", baseUrl = "", outlet = "") {
     try {
       const resolvedUrl = new URL(ogMatch.trim(), baseUrl).href;
       return { imageUrl: resolvedUrl, imageCredit: outlet ? `Photo: ${outlet}` : "Photo: Official Press Service" };
-    } catch { }
+    } catch {}
   }
   const ogFallback = extractOgImage(html, baseUrl);
   if (ogFallback) return { imageUrl: ogFallback, imageCredit: outlet ? `Photo: ${outlet}` : "Photo: Official Press Service" };
@@ -196,7 +234,6 @@ HARD RULES:
 4. WIRE PACING: 1 to 3 sentences per paragraph (35–60 words max). Zero adjective bloat ("significant," "pivotal," "ambitious," "poised to," "underscores," "highlights," "moreover," "in contrast").`;
 
 export async function runCrawlAndSendDraft() {
-  // Fetch already-seen source URLs directly from Sanity (published + drafts)
   const existingUrls = await sanityQuery<string[]>(
     `*[_type == "dispatch" && defined(sources)].sources[].url`
   ).catch(() => []);
@@ -215,9 +252,27 @@ export async function runCrawlAndSendDraft() {
           const title = (item.title || "").trim();
           const snippet = stripHtml(item.contentSnippet || item.content || "").slice(0, 1500);
           if (feed.tier === "global" && !eurasiaRx.test(`${title} ${snippet}`)) continue;
-          candidates.push({ outlet: feed.outlet, bias: feed.bias, tier: feed.tier, title, link, pubDate: item.pubDate || new Date().toISOString(), snippet });
+
+          const rssImage =
+            (item as any).enclosure?.url ||
+            (item as any).mediaThumbnail?.$?.url ||
+            (item as any).mediaContent?.[0]?.$?.url ||
+            item.content?.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
+            (item as any).contentEncoded?.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
+            null;
+
+          candidates.push({
+            outlet: feed.outlet,
+            bias: feed.bias,
+            tier: feed.tier,
+            title,
+            link,
+            pubDate: item.pubDate || new Date().toISOString(),
+            snippet,
+            rssImage,
+          });
         }
-      } catch { }
+      } catch {}
     })
   );
 
@@ -227,14 +282,31 @@ export async function runCrawlAndSendDraft() {
     let text = lead.snippet;
     let prPhoto: { imageUrl: string; imageCredit: string } | null = null;
     try {
-      const res = await fetch(lead.link, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(7000) });
+      const res = await fetch(lead.link, {
+        headers: BROWSER_HEADERS,
+        signal: AbortSignal.timeout(7000),
+      });
       if (res.ok) {
         const html = await res.text();
         prPhoto = extractVerifiedPressPhoto(html, res.url || lead.link, lead.outlet);
-        const paras = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => stripHtml(m[1])).filter((t) => t.length > 50);
+        const paras = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
+          .map((m) => stripHtml(m[1]))
+          .filter((t) => t.length > 50);
         if (paras.join("\n\n").length > text.length) text = paras.join("\n\n").slice(0, 4000);
+      } else {
+        console.log("[PHOTO] Page fetch blocked:", res.status, lead.link);
       }
-    } catch { }
+    } catch (err: any) {
+      console.log("[PHOTO] Page fetch error:", err?.message || err, lead.link);
+    }
+
+    if (!prPhoto && lead.rssImage) {
+      prPhoto = {
+        imageUrl: lead.rssImage,
+        imageCredit: `Photo: ${lead.outlet}`,
+      };
+      console.log("[PHOTO] Using RSS image fallback:", lead.rssImage);
+    }
 
     const factSheet = await callLlmJson(
       [
@@ -274,6 +346,7 @@ export async function runCrawlAndSendDraft() {
       );
       draftJson = { ...draftJson, ...cleaned };
     }
+
     console.log("[PHOTO] Extracted:", prPhoto?.imageUrl || "NONE", "from:", lead.link);
     const hostedPhoto = prPhoto ? await mirrorToSanityCdn(prPhoto.imageUrl) : null;
     console.log("[PHOTO] Mirrored to Sanity:", hostedPhoto || "FAILED");
@@ -285,7 +358,7 @@ export async function runCrawlAndSendDraft() {
       headline: draftJson.headline,
       slug: { _type: "slug", current: draftJson.slug },
       subheadline: draftJson.subheadline,
-      dateline: (!(draftJson.dateline) || /not\s+(?:provided|specified|disclosed|given)|unknown|n\/a|unspecified/i.test(String(draftJson.dateline))) ? String(draftJson.regionLabel || "CENTRAL ASIA").toUpperCase() : String(draftJson.dateline).toUpperCase(),
+      dateline: normalizeDateline(draftJson.dateline, draftJson.regionLabel),
       regionSlug: draftJson.regionSlug,
       regionLabel: draftJson.regionLabel,
       region: { _type: "reference", _ref: `region-${draftJson.regionSlug}` },
@@ -302,9 +375,7 @@ export async function runCrawlAndSendDraft() {
       regionalImpact: draftJson.regionalImpact || "",
       body: draftJson.body || [],
       sources: [{ _key: "src-0", outlet: lead.outlet, title: lead.title, url: lead.link, regionBias: lead.bias }],
-
     };
-
 
     await sanityMutate([{ createOrReplace: doc }]);
     await sendDraftCardToTelegram(id, doc);
@@ -391,7 +462,7 @@ export async function handleTelegramWebhookUpdate(u: any) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
           body: JSON.stringify({ tag: "articles" }),
-        }).catch(() => { });
+        }).catch(() => {});
 
         await tgApi("sendMessage", {
           chat_id: chatId,
@@ -401,7 +472,7 @@ export async function handleTelegramWebhookUpdate(u: any) {
         await tgApi("sendMessage", {
           chat_id: chatId,
           text: `❌ Publish failed: ${err?.message || String(err)}`,
-        }).catch(() => { });
+        }).catch(() => {});
       }
     } else if (action === "edit") {
       await sanityMutate([{ patch: { id: `drafts.${draftId}`, set: { awaitingEdit: true } } }]);
@@ -410,14 +481,12 @@ export async function handleTelegramWebhookUpdate(u: any) {
         text: `✏️ Reply with edit instructions, send an image directly, or type "no photo" / "photo: https://... | Photo: Credit" for "${draft.headline}":`,
       });
     } else if (action === "reject") {
-      // Keep a minimal tombstone or delete draft; delete message immediately in Telegram
       await sanityMutate([{ delete: { id: draft._id } }]);
       await tgApi("deleteMessage", { chat_id: chatId, message_id: msgId });
     }
     return;
   }
 
-  // Handle photo upload or text edit reply
   if ((u.message?.text || u.message?.photo) && String(u.message?.chat?.id) === chatId) {
     const draft = await sanityQuery<any>(`*[_type == "dispatch" && _id in path("drafts.**") && awaitingEdit == true][0]`);
     if (!draft) return;
@@ -459,13 +528,7 @@ export async function handleTelegramWebhookUpdate(u: any) {
       updated = {
         ...updated,
         ...revised,
-        dateline:
-          !revised.dateline ||
-            /not\s+(?:provided|specified|disclosed|given)|unknown|n\/a|unspecified/i.test(
-              String(revised.dateline)
-            )
-            ? String(revised.regionLabel || updated.regionLabel || "CENTRAL ASIA").toUpperCase()
-            : String(revised.dateline).toUpperCase(),
+        dateline: normalizeDateline(revised.dateline, revised.regionLabel || updated.regionLabel),
       };
     }
     await sanityMutate([{ createOrReplace: updated }]);
